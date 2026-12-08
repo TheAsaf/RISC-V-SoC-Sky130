@@ -11,7 +11,7 @@ MEM ?= ff-comb
 PDK_ROOT ?= $(HOME)/.ciel
 export PDK_ROOT YOSYS
 
-.PHONY: bench dma-area preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
+.PHONY: cdc-check bench dma-area preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
 
 preflight:
 	$(PYTHON) scripts/preflight.py "$(PROFILE)"
@@ -39,7 +39,7 @@ firmware:
 	$(MAKE) -C firmware all APP=$(APP)
 
 unit:
-	@case "$(SUITE)" in uart|bus|sram|dma) ;; *) echo 'Supported SUITE is uart, bus, sram or dma' >&2; exit 1;; esac
+	@case "$(SUITE)" in uart|bus|sram|dma|cdc) ;; *) echo 'Supported SUITE is uart, bus, sram, dma or cdc' >&2; exit 1;; esac
 	$(MAKE) -C tb unit-$(SUITE) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)"
 
 e2e:
@@ -48,6 +48,8 @@ e2e:
 	    $(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ;; \
 	  dma-all-modes) $(MAKE) firmware APP=dma_smoke && \
 	    $(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ROM=../build/firmware/dma_smoke/boot_rom.v ;; \
+	  cdc-reset-dma) $(MAKE) firmware APP=cdc_reset && \
+	    $(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ROM=../build/firmware/cdc_reset/boot_rom.v ;; \
 	  *) echo 'Unknown E2E test' >&2; exit 1 ;; \
 	esac
 
@@ -62,3 +64,6 @@ dma-area:
 
 baseline-collisions:
 	$(MAKE) -C tb baseline-collisions
+
+cdc-check: firmware
+	$(PYTHON) scripts/check_cdc_constraints.py "$(STAGE)" "$(VARIANT)"

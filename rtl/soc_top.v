@@ -22,44 +22,25 @@
 //                  Default 434 for 50 MHz / 115200 baud.
 //                  Override to 16 in simulation for fast testbenches.
 //
-// Clock/Reset:
-//   clk   — single clock domain; all modules synchronous to this.
-//   rst_n — asynchronous active-low reset from pad. Internally synchronised
-//           before distribution to avoid metastability on deassertion.
+// The system and UART have independent clocks and reset pads.
+// The UART transport flushes in both domains on either reset.
 // ============================================================================
 
 module soc_top #(
-    parameter CLKS_PER_BIT = 434,   // 50 MHz / 115200 baud
+    parameter CLKS_PER_BIT = 434,   // 50 MHz UART clock / 115200 baud
     parameter MEM_IMPL = 0,
     parameter ENABLE_DMA = 1
 ) (
     input  wire clk,
-    input  wire rst_n,      // asynchronous active-low reset (from pad)
-
-    // UART I/O — to/from physical pins
+    input  wire rst_n,
+    input  wire uart_clk,
+    input  wire uart_rst_n,
     input  wire uart_rx,
     output wire uart_tx,
-
-    // Interrupt output (optional: route to LED / logic analyser trigger)
     output wire irq_out
 );
-
-    // =========================================================================
-    // Reset synchronizer
-    // Deassertion of rst_n is sampled through a 2-FF chain so all downstream
-    // flops see a synchronous rising edge on rst_n_sync.
-    // Assertion is asynchronous (rst_n low travels immediately).
-    // =========================================================================
-    reg rst_n_meta, rst_n_sync;
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            rst_n_meta <= 1'b0;
-            rst_n_sync <= 1'b0;
-        end else begin
-            rst_n_meta <= 1'b1;
-            rst_n_sync <= rst_n_meta;
-        end
-    end
+    wire rst_n_sync;
+    reset_sync u_reset (.clk(clk), .arst_n(rst_n), .reset_n(rst_n_sync));
 
     // =========================================================================
     // PicoRV32 memory interface wires
@@ -138,7 +119,7 @@ module soc_top #(
     wire dma_hwrite, own_rx, own_tx, rx_ready, tx_valid, rx_valid, tx_ready, tx_idle;
     wire [7:0] rx_data, tx_data;
     wire dma_sel = ENABLE_DMA != 0 && paddr[31:12] == 20'h20001;
-    wire uart_ready, uart_error, dma_ready, dma_error;
+    wire uart_ready, uart_error, uart_online, dma_ready, dma_error;
     wire [31:0] uart_rdata, dma_rdata;
     assign pready = dma_sel ? dma_ready : uart_ready;
     assign pslverr = dma_sel ? dma_error : uart_error;
@@ -154,9 +135,10 @@ module soc_top #(
     );
 
     uart_apb #(.CLKS_PER_BIT(CLKS_PER_BIT), .ENABLE_DMA(ENABLE_DMA)) u_apb (
-        .clk(clk), .rst_n(rst_n_sync), .paddr(paddr), .pwdata(pwdata), .psel(psel && !dma_sel),
+        .clk(clk), .rst_n(rst_n_sync), .uart_clk(uart_clk), .uart_rst_n(uart_rst_n),
+        .paddr(paddr), .pwdata(pwdata), .psel(psel && !dma_sel),
         .penable(penable), .pwrite(pwrite), .pstrb(pstrb), .pready(uart_ready), .pslverr(uart_error),
-        .prdata(uart_rdata), .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(uart_irq),
+        .prdata(uart_rdata), .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(uart_irq), .online(uart_online),
         .own_rx(own_rx), .own_tx(own_tx), .dma_rx_ready(rx_ready), .dma_tx_valid(tx_valid),
         .dma_tx_data(tx_data), .dma_rx_valid(rx_valid), .dma_tx_ready(tx_ready),
         .dma_rx_data(rx_data), .tx_idle(tx_idle)
@@ -183,7 +165,7 @@ module soc_top #(
             .failed(failed), .bytes_done(bytes_done), .fault_addr(fault), .fault_code(fault_code),
             .request(request), .write_access(write_access), .addr(addr), .wdata(data), .size(size),
             .accept(accept), .response(response), .error(error), .rdata(rdata),
-            .uart_online(rst_n_sync), .rx_valid(rx_valid), .tx_ready(tx_ready), .rx_data(rx_data),
+            .uart_online(uart_online), .rx_valid(rx_valid), .tx_ready(tx_ready), .rx_data(rx_data),
             .rx_ready(rx_ready), .tx_valid(tx_valid), .tx_data(tx_data), .own_rx(own_rx), .own_tx(own_tx)
         );
         dma_ahbl_master u_master (

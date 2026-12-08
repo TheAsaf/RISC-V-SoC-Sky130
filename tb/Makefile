@@ -14,8 +14,9 @@ FLAGS := -g2012 -Wall -Wno-timescale
 UART_RTL := $(addprefix $(RTL_DIR)/,uart_tx.v uart_rx.v sync_fifo.v uart_top.v)
 BUS_RTL := $(wildcard $(RTL_DIR)/bus/*.v)
 MEM_RTL := $(wildcard $(RTL_DIR)/mem/*.v)
+CDC_RTL := $(wildcard $(RTL_DIR)/cdc/*.v) $(RTL_DIR)/uart_cdc_bridge.v
 DMA_RTL := $(wildcard $(RTL_DIR)/dma/*.v)
-SOC_RTL := $(UART_RTL) $(BUS_RTL) $(MEM_RTL) $(DMA_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_top.v) $(ROM)
+SOC_RTL := $(UART_RTL) $(BUS_RTL) $(MEM_RTL) $(DMA_RTL) $(CDC_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_top.v) $(ROM)
 UART_PHASE1_ADAPTER := $(BUILD_DIR)/baseline/soc_bus.v
 PHASE1 := c97df1aa7eba951561e8ee65d8c76b9400f252b2
 MODEL := $(PDK_ROOT)/sky130A/libs.ref/sky130_sram_macros/verilog/sky130_sram_1kbyte_1rw1r_32x256_8.v
@@ -39,7 +40,7 @@ BOOT_RANDOM := +sram-seed=136130
 endif
 BASELINE := 7de97c73699fdbdb86e2729457f9f2758f9071a9
 
-.PHONY: unit-dma dma-all-modes dma-bench all sim soc unit unit-uart unit-bus unit-sram cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
+.PHONY: unit-cdc cdc-reset-dma unit-dma dma-all-modes dma-bench all sim soc unit unit-uart unit-bus unit-sram cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
 all: sim soc
 
 sim: $(BUILD_DIR)/uart_sim
@@ -54,10 +55,17 @@ unit-uart: $(BUILD_DIR)/uart_collision_tb $(BUILD_DIR)/uart_mmio_tb
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_collision_tb 2>&1 | tee uart_collision.log
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_mmio_tb 2>&1 | tee uart_mmio.log
 
+unit-cdc: $(BUILD_DIR)/uart_cdc_tb
+	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_cdc_tb 2>&1 | tee uart-cdc-unit.log
+
+$(BUILD_DIR)/uart_cdc_tb: unit/uart_cdc_tb.v $(CDC_RTL) $(RTL_DIR)/bus/uart_apb.v $(UART_RTL)
+	mkdir -p "$(BUILD_DIR)"
+	$(IVERILOG) $(FLAGS) -s uart_cdc_tb -o "$@" $^
+
 unit-dma: $(BUILD_DIR)/dma_tb
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./dma_tb 2>&1 | tee dma_unit.log
 
-$(BUILD_DIR)/dma_tb: unit/dma_tb.v $(DMA_RTL) $(BUS_RTL) $(UART_RTL)
+$(BUILD_DIR)/dma_tb: unit/dma_tb.v $(DMA_RTL) $(BUS_RTL) $(UART_RTL) $(CDC_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s dma_tb -o "$@" $^
 
@@ -134,22 +142,37 @@ $(BUILD_DIR)/uart_collision_tb: unit/uart_collision_tb.v $(UART_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s uart_collision_tb -o "$@" $^
 
+CDC_DIR := $(VARIANT_DIR)/cdc-reset
 SMOKE_DIR := $(VARIANT_DIR)/dma-smoke
 BENCH_DIR := $(VARIANT_DIR)/dma-bench
 BENCH_SYMBOLS := ../build/firmware/dma_bench/bench_symbols.vh
 ifeq ($(IMPL),2)
 DMA_MODEL := $(MODEL)
 SMOKE_RUN := ./obj/Vdma_soc_tb
+CDC_RUN := ./obj/Vcdc_reset_dma_tb
+$(CDC_DIR)/cdc_reset_dma_tb: e2e/cdc_reset_dma_tb.v $(SOC_RTL) $(DMA_MODEL)
+	mkdir -p "$(CDC_DIR)"
+	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --trace --top-module cdc_reset_dma_tb --Mdir "$(abspath $(CDC_DIR))/obj" $^ 2>&1 | tee "$(CDC_DIR)/compile.log"
+	touch "$@"
+
 $(SMOKE_DIR)/dma_soc_tb: e2e/dma_soc_tb.v $(SOC_RTL) $(DMA_MODEL)
 	mkdir -p "$(SMOKE_DIR)"
 	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --trace --top-module dma_soc_tb --Mdir "$(abspath $(SMOKE_DIR))/obj" $^ 2>&1 | tee "$(SMOKE_DIR)/compile.log"
 	touch "$@"
 else
 SMOKE_RUN := "$(VVP)" ./dma_soc_tb
+CDC_RUN := "$(VVP)" ./cdc_reset_dma_tb
+$(CDC_DIR)/cdc_reset_dma_tb: e2e/cdc_reset_dma_tb.v $(SOC_RTL)
+	mkdir -p "$(CDC_DIR)"
+	$(IVERILOG) $(FLAGS) -DTEST_MEM_IMPL=$(IMPL) -s cdc_reset_dma_tb -o "$@" $^
+
 $(SMOKE_DIR)/dma_soc_tb: e2e/dma_soc_tb.v $(SOC_RTL)
 	mkdir -p "$(SMOKE_DIR)"
 	$(IVERILOG) $(FLAGS) -DTEST_MEM_IMPL=$(IMPL) -s dma_soc_tb -o "$@" $^
 endif
+
+cdc-reset-dma: $(CDC_DIR)/cdc_reset_dma_tb
+	@$(PIPEFAIL) cd "$(CDC_DIR)" && $(CDC_RUN) 2>&1 | tee cdc-reset-dma.log
 
 dma-all-modes: $(SMOKE_DIR)/dma_soc_tb
 	@$(PIPEFAIL) cd "$(SMOKE_DIR)" && $(SMOKE_RUN) 2>&1 | tee dma-smoke.log

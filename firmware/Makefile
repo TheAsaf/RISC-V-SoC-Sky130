@@ -8,7 +8,7 @@ RISCV_NM ?= $(CROSS)-nm
 APP ?= uart_smoke
 ifeq ($(APP),uart_smoke)
 SOURCE := main.c
-else ifneq ($(filter $(APP),dma_smoke dma_bench),)
+else ifneq ($(filter $(APP),dma_smoke dma_bench cdc_reset),)
 SOURCE := apps/$(APP).c
 BUILD_DIR := $(BUILD_DIR)/$(APP)
 else

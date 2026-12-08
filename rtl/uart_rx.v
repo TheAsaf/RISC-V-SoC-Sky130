@@ -17,7 +17,8 @@
 // ============================================================================
 
 module uart_rx #(
-    parameter CLKS_PER_BIT = 868
+    parameter CLKS_PER_BIT = 868,
+    parameter RECOVERY_BITS = 0
 ) (
     input  wire       clk,
     input  wire       rst_n,
@@ -30,14 +31,15 @@ module uart_rx #(
     output reg  [7:0] rx_data,
     output reg        rx_valid,
     output reg        frame_err,
-    output reg        parity_err
+    output reg        parity_err,
+    output wire       armed
 );
 
     // ----------------------------------------------------------------
     // 2-FF synchronizer — prevents metastability when rx is driven
     // from an asynchronous domain (which is always the case for UART).
     // ----------------------------------------------------------------
-    reg rx_meta, rx_sync;
+    (* async_reg = "true", keep = "true" *) reg rx_meta, rx_sync;
     always @(posedge clk) begin
         if (!rst_n) begin
             rx_meta <= 1'b1;
@@ -47,6 +49,29 @@ module uart_rx #(
             rx_sync <= rx_meta;
         end
     end
+
+    // After a transport flush, qualify a frame-length idle interval.
+    // This prevents a fragment still on the wire from becoming a new frame.
+    generate if (RECOVERY_BITS != 0) begin : g_rearm
+        localparam IDLE_TICKS = RECOVERY_BITS * CLKS_PER_BIT;
+        localparam COUNT_BITS = $clog2(IDLE_TICKS);
+        localparam [COUNT_BITS-1:0] LAST = IDLE_TICKS - 1;
+        reg [COUNT_BITS-1:0] idle_count;
+        reg idle_seen;
+        always @(posedge clk) begin
+            if (!rst_n) begin
+                idle_count <= 0;
+                idle_seen <= 0;
+            end else if (!idle_seen) begin
+                if (!rx_sync) idle_count <= 0;
+                else if (idle_count == LAST) idle_seen <= 1;
+                else idle_count <= idle_count + 1'b1;
+            end
+        end
+        assign armed = idle_seen;
+    end else begin : g_legacy
+        assign armed = 1;
+    end endgenerate
 
     // FSM states
     localparam [2:0] S_IDLE   = 3'd0,
@@ -95,7 +120,7 @@ module uart_rx #(
                 // ------------------------------------------------
                 S_IDLE: begin
                     baud_cnt <= 16'd0;
-                    if (rx_sync == 1'b0) begin
+                    if (armed && rx_sync == 1'b0) begin
                         state <= S_START;
                         {frame_parity_en, frame_parity_odd} <= {parity_en, parity_odd};
                     end

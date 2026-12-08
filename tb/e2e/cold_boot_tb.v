@@ -11,7 +11,7 @@ module cold_boot_tb;
     always #5 clk = ~clk;
 
     soc_top #(.CLKS_PER_BIT(BIT_CYCLES), .MEM_IMPL(MEM_IMPL)) dut (
-        .clk(clk), .rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
+        .clk(clk), .rst_n(rst_n), .uart_clk(clk), .uart_rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
     );
 
     integer cycles = 0, reset_cycle = 0, irq_cycle = -1, first_read = -1;
