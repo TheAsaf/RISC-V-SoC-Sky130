@@ -19,7 +19,11 @@
         "dir::../../rtl/bus/uart_apb.v",
         "dir::../../rtl/mem/sram_ahbl.v",
         "dir::../../rtl/mem/sram_ff.v",
-        "dir::../../rtl/mem/sram_sky130.v"
+        "dir::../../rtl/mem/sram_sky130.v",
+        "dir::../../rtl/dma/dma_ahbl_master.v",
+        "dir::../../rtl/dma/dma_engine.v",
+        "dir::../../rtl/dma/dma_regs.v",
+        "dir::../../rtl/dma/dma_uart_mux.v"
     ],
     "CLOCK_PORT": "clk",
     "CLOCK_PERIOD": 20.0,
