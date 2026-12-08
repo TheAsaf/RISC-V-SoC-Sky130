@@ -2,7 +2,7 @@
 PYTHON ?= python3
 YOSYS ?= yosys
 PROFILE ?= rtl
-VARIANT ?= legacy-ff
+VARIANT ?= ff-comb
 STAGE ?= synth
 APP ?= uart_smoke
 SUITE ?= uart
@@ -11,7 +11,7 @@ MEM ?= ff-comb
 PDK_ROOT ?= $(HOME)/.ciel
 export PDK_ROOT YOSYS
 
-.PHONY: preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions
+.PHONY: preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
 
 preflight:
 	$(PYTHON) scripts/preflight.py "$(PROFILE)"
@@ -20,33 +20,32 @@ legacy-regression: firmware
 	$(MAKE) -C tb all
 
 audit-ff:
-	mkdir -p build/legacy-ff
-	"$(YOSYS)" -Q -T -q -l build/legacy-ff/memory.log -s scripts/audit_ff_baseline.ys
+	@echo 'For the historical legacy-ff audit, use the qualified Phase 1 commit.' >&2
+	@exit 1
 
-synth: firmware audit-ff
-	$(PYTHON) scripts/run_openlane.py synth "$(VARIANT)"
+synth linux-synth: firmware
+	$(PYTHON) scripts/phase2_physical.py "$(VARIANT)" synth
 
 check-reports:
-	$(PYTHON) scripts/collect_metrics.py "$(VARIANT)" "$(STAGE)"
+	$(PYTHON) -m json.tool "build/phase2/$(VARIANT)/metrics.json"
+
+physical: firmware
+	$(PYTHON) scripts/phase2_physical.py "$(VARIANT)" "$(STAGE)"
 
 macro-floorplan:
-	$(PYTHON) scripts/run_openlane.py macro-floorplan "$(VARIANT)"
-
-linux-synth: firmware
-	$(PYTHON) scripts/run_openlane.py linux-synth "$(VARIANT)"
+	$(PYTHON) scripts/run_openlane.py macro-floorplan legacy-ff
 
 firmware:
 	@test "$(APP)" = uart_smoke || { echo 'Supported APP is uart_smoke' >&2; exit 1; }
 	$(MAKE) -C firmware all
 
 unit:
-	@test "$(SUITE)" = uart || { echo 'Supported SUITE is uart' >&2; exit 1; }
-	$(MAKE) -C tb unit
+	@case "$(SUITE)" in uart|bus|sram) ;; *) echo 'Supported SUITE is uart, bus or sram' >&2; exit 1;; esac
+	$(MAKE) -C tb unit-$(SUITE) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)"
 
 e2e: firmware
-	@test "$(MEM)" = ff-comb || { echo 'Supported MEM is ff-comb' >&2; exit 1; }
 	@case "$(TEST)" in cold-boot-uart|uart-irq-context) ;; *) echo 'Unknown E2E test' >&2; exit 1;; esac
-	$(MAKE) -C tb $(TEST)
+	$(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)"
 
 baseline-collisions:
 	$(MAKE) -C tb baseline-collisions

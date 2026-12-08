@@ -1,12 +1,16 @@
 `timescale 1ns/1ps
 module cold_boot_tb;
+`ifndef TEST_MEM_IMPL
+`define TEST_MEM_IMPL 0
+`endif
+    localparam MEM_IMPL = `TEST_MEM_IMPL;
     localparam BIT_CYCLES = 16;
     localparam BIT_NS = 10 * BIT_CYCLES;
     reg clk = 0, rst_n = 0, serial_rx = 1;
     wire serial_tx, irq;
     always #5 clk = ~clk;
 
-    soc_top #(.CLKS_PER_BIT(BIT_CYCLES)) dut (
+    soc_top #(.CLKS_PER_BIT(BIT_CYCLES), .MEM_IMPL(MEM_IMPL)) dut (
         .clk(clk), .rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
     );
 
@@ -76,14 +80,25 @@ module cold_boot_tb;
 
     initial begin
         repeat (5) @(negedge clk);
+`ifdef SRAM_MACRO_SIM
+        // Verilator is two-state. The exact vendor model is run with both
+        // default power-up and randomized initial register storage.
         if ($value$plusargs("sram-seed=%d", seed)) begin
-            if (^dut.u_sram.mem[0] === 1'bx || dut.u_sram.mem[0] === 0)
+            if (dut.u_bus.u_sram.g_macro.u_mem.u_macro.mem[0] == 0)
+                $fatal(1, "macro simulator did not randomize storage");
+            $display("Macro initial SRAM randomized with seed %0d", seed);
+        end else $display("Macro power-up model uses the simulator default");
+`else
+        if ($value$plusargs("sram-seed=%d", seed)) begin
+            if (^dut.u_bus.u_sram.g_ff.u_mem.mem[0] === 1'bx || dut.u_bus.u_sram.g_ff.u_mem.mem[0] === 0)
                 $fatal(1, "randomized SRAM model did not initialize");
             $display("SRAM initialized by the simulation model with seed %0d", seed);
         end else begin
-            if (dut.u_sram.mem[0] !== 32'bx) $fatal(1, "expected unknown cold SRAM");
+            if (dut.u_bus.u_sram.g_ff.u_mem.mem[0] !== 32'bx)
+                $fatal(1, "expected unknown cold SRAM");
             $display("SRAM starts unknown");
         end
+`endif
         reset_cycle = cycles;
         rst_n = 1;
         receive(8'h55);

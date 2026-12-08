@@ -2,8 +2,8 @@ OUTPUT_ARCH(riscv)
 ENTRY(_reset_vector)
 
 MEMORY {
-    ROM (rx) : ORIGIN = 0x00000000, LENGTH = 2K
-    SRAM (rw) : ORIGIN = 0x10000000, LENGTH = 1K
+    ROM (rx) : ORIGIN = 0x00000000, LENGTH = 8K
+    SRAM (rw) : ORIGIN = 0x00010000, LENGTH = 1K
 }
 
 SECTIONS {

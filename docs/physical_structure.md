@@ -4,9 +4,9 @@
 |---|---|
 | `soc_top` | Instantiates CPU, bus, memory and UART. Synchronizes reset release and exposes the UART interrupt. |
 | `picorv32` | Upstream RV32I CPU with a 32-bit native memory interface. |
-| `soc_bus` | Combinational address decoding, memory response routing and UART MMIO adaptation. |
-| `soc_sram` | 256×32 writable array with byte strobes and a combinational read. |
-| `boot_rom` | Generated 2 KiB read-only firmware image. |
+| `soc_interconnect` | AHB-Lite arbitration and response routing with an APB UART bridge. |
+| `sram_ahbl` | Common data phase for the 256×32 FF and hard-macro SRAM variants. |
+| `boot_rom` | Generated 8 KiB read-only firmware image. |
 | `uart_top` | UART MMIO registers, TX/RX FIFOs and IRQ. |
 | `uart_tx`, `uart_rx` | Frame serialization, receive sampling and parity. |
 | `sync_fifo` | Single-clock queue with a fall-through read. |

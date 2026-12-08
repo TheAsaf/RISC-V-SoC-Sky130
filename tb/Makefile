@@ -1,18 +1,44 @@
 # Directed simulation. Bash pipefail preserves failures through tee.
 SHELL := /bin/bash
 PIPEFAIL := set -o pipefail;
+MEM ?= ff-comb
 BUILD_DIR ?= ../build/tb
+VARIANT_DIR := $(BUILD_DIR)/$(MEM)
+PDK_ROOT ?= $(HOME)/.ciel
+VERILATOR ?= verilator
 RTL_DIR := ../rtl
 ROM := ../build/firmware/boot_rom.v
 IVERILOG ?= iverilog
 VVP ?= vvp
 FLAGS := -g2012 -Wall -Wno-timescale
 UART_RTL := $(addprefix $(RTL_DIR)/,uart_tx.v uart_rx.v sync_fifo.v uart_top.v)
-BUS_RTL := $(RTL_DIR)/soc_bus.v
-SOC_RTL := $(UART_RTL) $(BUS_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_sram.v soc_top.v) $(ROM)
+BUS_RTL := $(wildcard $(RTL_DIR)/bus/*.v)
+MEM_RTL := $(wildcard $(RTL_DIR)/mem/*.v)
+SOC_RTL := $(UART_RTL) $(BUS_RTL) $(MEM_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_top.v) $(ROM)
+UART_PHASE1_ADAPTER := $(BUILD_DIR)/baseline/soc_bus.v
+PHASE1 := c97df1aa7eba951561e8ee65d8c76b9400f252b2
+MODEL := $(PDK_ROOT)/sky130A/libs.ref/sky130_sram_macros/verilog/sky130_sram_1kbyte_1rw1r_32x256_8.v
+ifeq ($(MEM),ff-comb)
+IMPL := 0
+else ifeq ($(MEM),ff-reg)
+IMPL := 1
+else ifeq ($(MEM),macro-reg)
+IMPL := 2
+else
+$(error MEM must be ff-comb, ff-reg or macro-reg)
+endif
+ifeq ($(IMPL),2)
+RUN_SRAM := ./sram_obj/Vsram_tb
+RUN_BOOT := ./boot_obj/Vcold_boot_tb
+BOOT_RANDOM := +sram-seed=136130 +verilator+rand+reset+2 +verilator+seed+136130
+else
+RUN_SRAM := "$(VVP)" ./sram_tb
+RUN_BOOT := "$(VVP)" ./cold_boot_tb
+BOOT_RANDOM := +sram-seed=136130
+endif
 BASELINE := 7de97c73699fdbdb86e2729457f9f2758f9071a9
 
-.PHONY: all sim soc unit cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
+.PHONY: all sim soc unit unit-uart unit-bus unit-sram cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
 all: sim soc
 
 sim: $(BUILD_DIR)/uart_sim
@@ -21,17 +47,25 @@ sim: $(BUILD_DIR)/uart_sim
 soc: $(BUILD_DIR)/soc_sim
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./soc_sim 2>&1 | tee soc_results.txt
 
-unit: $(BUILD_DIR)/uart_collision_tb $(BUILD_DIR)/uart_mmio_tb
+unit: unit-uart
+
+unit-uart: $(BUILD_DIR)/uart_collision_tb $(BUILD_DIR)/uart_mmio_tb
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_collision_tb 2>&1 | tee uart_collision.log
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_mmio_tb 2>&1 | tee uart_mmio.log
 
-cold-boot-uart: $(BUILD_DIR)/cold_boot_tb
-	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./cold_boot_tb 2>&1 | tee cold_boot_unknown.log
-	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./cold_boot_tb +sram-seed=136130 2>&1 | tee cold_boot_random.log
+unit-bus: $(BUILD_DIR)/ahbl_apb_tb
+	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./ahbl_apb_tb 2>&1 | tee ahbl_apb.log
 
-uart-irq-context: $(BUILD_DIR)/cold_boot_tb
-	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./cold_boot_tb +irq-context 2>&1 | tee uart_irq_context_unknown.log
-	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./cold_boot_tb +irq-context +sram-seed=136130 2>&1 | tee uart_irq_context_random.log
+unit-sram: $(VARIANT_DIR)/sram_tb
+	@$(PIPEFAIL) cd "$(VARIANT_DIR)" && $(RUN_SRAM) 2>&1 | tee sram.log
+
+cold-boot-uart: $(VARIANT_DIR)/cold_boot_tb
+	@$(PIPEFAIL) cd "$(VARIANT_DIR)" && $(RUN_BOOT) 2>&1 | tee cold_boot_default.log
+	@$(PIPEFAIL) cd "$(VARIANT_DIR)" && $(RUN_BOOT) $(BOOT_RANDOM) 2>&1 | tee cold_boot_random.log
+
+uart-irq-context: $(VARIANT_DIR)/cold_boot_tb
+	@$(PIPEFAIL) cd "$(VARIANT_DIR)" && $(RUN_BOOT) +irq-context 2>&1 | tee irq_context_default.log
+	@$(PIPEFAIL) cd "$(VARIANT_DIR)" && $(RUN_BOOT) +irq-context $(BOOT_RANDOM) 2>&1 | tee irq_context_random.log
 
 baseline-collisions:
 	mkdir -p "$(BUILD_DIR)/baseline"
@@ -55,15 +89,41 @@ $(BUILD_DIR)/soc_sim: soc_top_tb.v e2e/cold_boot_tb.v $(SOC_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s soc_top_tb -o "$@" $^
 
-$(BUILD_DIR)/cold_boot_tb: e2e/cold_boot_tb.v $(SOC_RTL)
+$(BUILD_DIR)/ahbl_apb_tb: unit/ahbl_apb_tb.v $(BUS_RTL) $(MEM_RTL)
 	mkdir -p "$(BUILD_DIR)"
-	$(IVERILOG) $(FLAGS) -DSRAM_SIM_RANDOM_INIT -s cold_boot_tb -o "$@" $^
+	$(IVERILOG) $(FLAGS) -s ahbl_apb_tb -o "$@" $^
+
+ifeq ($(IMPL),2)
+VFLAGS := --binary --timing --timescale 1ns/1ps --x-initial unique -Wno-fatal -DTEST_MEM_IMPL=2 -DSRAM_MACRO_SIM
+
+$(VARIANT_DIR)/sram_tb: unit/sram_tb.v $(RTL_DIR)/bus/ahbl_lanes.v $(MEM_RTL) $(MODEL)
+	mkdir -p "$(VARIANT_DIR)"
+	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --top-module sram_tb --Mdir "$(abspath $(VARIANT_DIR))/sram_obj" $^ 2>&1 | tee "$(VARIANT_DIR)/sram_compile.log"
+	touch "$@"
+
+$(VARIANT_DIR)/cold_boot_tb: e2e/cold_boot_tb.v $(SOC_RTL) $(MODEL)
+	mkdir -p "$(VARIANT_DIR)"
+	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --top-module cold_boot_tb --Mdir "$(abspath $(VARIANT_DIR))/boot_obj" $^ 2>&1 | tee "$(VARIANT_DIR)/boot_compile.log"
+	touch "$@"
+else
+$(VARIANT_DIR)/sram_tb: unit/sram_tb.v $(RTL_DIR)/bus/ahbl_lanes.v $(MEM_RTL)
+	mkdir -p "$(VARIANT_DIR)"
+	$(IVERILOG) $(FLAGS) -DTEST_MEM_IMPL=$(IMPL) -s sram_tb -o "$@" $^
+
+$(VARIANT_DIR)/cold_boot_tb: e2e/cold_boot_tb.v $(SOC_RTL)
+	mkdir -p "$(VARIANT_DIR)"
+	$(IVERILOG) $(FLAGS) -DTEST_MEM_IMPL=$(IMPL) -DSRAM_SIM_RANDOM_INIT -s cold_boot_tb -o "$@" $^
+endif
 
 $(BUILD_DIR)/uart_collision_tb: unit/uart_collision_tb.v $(UART_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s uart_collision_tb -o "$@" $^
 
-$(BUILD_DIR)/uart_mmio_tb: unit/uart_mmio_tb.v $(UART_RTL) $(BUS_RTL)
+$(UART_PHASE1_ADAPTER):
+	mkdir -p "$(BUILD_DIR)/baseline"
+	git show "$(PHASE1):rtl/soc_bus.v" > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(BUILD_DIR)/uart_mmio_tb: unit/uart_mmio_tb.v $(UART_RTL) $(UART_PHASE1_ADAPTER)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s uart_mmio_tb -o "$@" $^
 
