@@ -13,6 +13,7 @@ from preflight import ROOT, linux_preflight, macro_preflight, required_file, sha
 RTL = [
     "rtl/picorv32.v", "rtl/sync_fifo.v", "rtl/uart_tx.v", "rtl/uart_rx.v",
     "rtl/uart_top.v", "rtl/soc_sram.v", "rtl/soc_bus.v", "rtl/soc_top.v",
+    "build/firmware/boot_rom.v",
 ]
 SC = "sky130_fd_sc_hd"
 

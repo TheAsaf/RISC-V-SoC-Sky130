@@ -46,6 +46,7 @@ module uart_tx #(
     reg  [2:0]  bit_idx;
     reg  [7:0]  shift_reg;
     reg         parity_bit;
+    reg         frame_parity_en;
 
     wire baud_tick = (baud_cnt == CLKS_PER_BIT - 1);
 
@@ -75,6 +76,7 @@ module uart_tx #(
             bit_idx    <= 3'd0;
             shift_reg  <= 8'd0;
             parity_bit <= 1'b0;
+            frame_parity_en <= 1'b0;
         end else begin
             tx_done <= 1'b0;           // default: single-cycle pulse
 
@@ -83,6 +85,7 @@ module uart_tx #(
                     tx <= 1'b1;
                     if (tx_start) begin
                         shift_reg  <= tx_data;
+                        frame_parity_en <= parity_en;
                         parity_bit <= parity_odd ? ~(^tx_data) : (^tx_data);
                         bit_idx    <= 3'd0;
                         state      <= S_START;
@@ -101,7 +104,7 @@ module uart_tx #(
                     tx <= shift_reg[bit_idx];  // LSB first
                     if (baud_tick) begin
                         if (bit_idx == 3'd7)
-                            state <= parity_en ? S_PARITY : S_STOP;
+                            state <= frame_parity_en ? S_PARITY : S_STOP;
                         else
                             bit_idx <= bit_idx + 3'd1;
                     end
