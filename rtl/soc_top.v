@@ -4,7 +4,7 @@
 // Description:
 //   Top-level integration of rv32_soc. Instantiates:
 //     - PicoRV32 (RV32I, ENABLE_IRQ=1)
-//     - soc_bus  (address decoder + UART width adapter)
+//     - two-initiator AHB-Lite fabric and APB UART bridge
 //     - soc_sram (1 KB behavioral SRAM)
 //     - boot_rom (generated firmware image)
 //     - uart_top (TX/RX queues and UART MMIO)
@@ -29,7 +29,8 @@
 // ============================================================================
 
 module soc_top #(
-    parameter CLKS_PER_BIT = 434    // 50 MHz / 115200 baud
+    parameter CLKS_PER_BIT = 434,   // 50 MHz / 115200 baud
+    parameter MEM_IMPL = 0
 ) (
     input  wire clk,
     input  wire rst_n,      // asynchronous active-low reset (from pad)
@@ -79,7 +80,7 @@ module soc_top #(
         .ENABLE_IRQ(1), .ENABLE_IRQ_QREGS(1),
         .LATCHED_IRQ(32'hffff_ffe7),
         .BARREL_SHIFTER(1),
-        .STACKADDR(32'h1000_0400),
+        .STACKADDR(32'h0001_0400),
         .PROGADDR_RESET(32'h0000_0000), .PROGADDR_IRQ(32'h0000_0010)
     ) u_cpu (
         .clk(clk), .resetn(rst_n_sync),
@@ -114,79 +115,36 @@ module soc_top #(
         .eoi        ()
     );
 
-    // =========================================================================
-    // SRAM inter-module wires
-    // =========================================================================
-    wire        sram_cs, sram_we;
-    wire [ 3:0] sram_wstrb;
-    wire [ 7:0] sram_addr;
-    wire [31:0] sram_wdata, sram_rdata;
+    wire [31:0] cpu_haddr, cpu_hwdata;
+    wire [2:0] cpu_hsize;
+    wire [1:0] cpu_htrans;
+    wire cpu_hwrite;
+    wire [63:0] hrdata;
+    wire [1:0] hready, hresp;
+    wire [31:0] paddr, pwdata, prdata;
+    wire psel, penable, pwrite, pready, pslverr;
+    wire [3:0] pstrb;
 
-    // =========================================================================
-    // UART inter-module wires
-    // =========================================================================
-    wire [ 2:0] uart_addr;
-    wire [ 7:0] uart_wdata, uart_rdata;
-    wire        uart_wen, uart_ren, uart_ready;
-    wire [8:0] rom_addr;
-    wire [31:0] rom_rdata;
-
-    boot_rom u_rom (.addr(rom_addr), .rdata(rom_rdata));
-
-    // =========================================================================
-    // soc_bus — address decode and UART adapter
-    // =========================================================================
-    soc_bus u_bus (
-        .rst_n(rst_n_sync), .mem_valid(mem_valid), .mem_ready(mem_ready),
-        .mem_addr(mem_addr), .mem_wdata(mem_wdata), .mem_wstrb(mem_wstrb), .mem_rdata(mem_rdata),
-        .rom_addr(rom_addr), .rom_rdata(rom_rdata),
-        .sram_cs(sram_cs), .sram_we(sram_we), .sram_wstrb(sram_wstrb),
-        .sram_addr(sram_addr), .sram_wdata(sram_wdata), .sram_rdata(sram_rdata),
-        .uart_addr(uart_addr), .uart_wdata(uart_wdata), .uart_rdata(uart_rdata),
-        .uart_wen(uart_wen), .uart_ren(uart_ren), .uart_ready(uart_ready)
+    pico_ahbl_adapter u_adapter (
+        .clk(clk), .rst_n(rst_n_sync), .mem_valid(mem_valid), .mem_addr(mem_addr),
+        .mem_wdata(mem_wdata), .mem_wstrb(mem_wstrb), .mem_ready(mem_ready), .mem_rdata(mem_rdata),
+        .haddr(cpu_haddr), .hwdata(cpu_hwdata), .hsize(cpu_hsize), .htrans(cpu_htrans),
+        .hwrite(cpu_hwrite), .hready(hready[0]), .hresp(hresp[0]), .hrdata(hrdata[31:0])
     );
 
-    // =========================================================================
-    // soc_sram — 1 KB behavioral SRAM
-    // =========================================================================
-    soc_sram #(
-        .DEPTH (256)
-    ) u_sram (
-        .clk    (clk),
-        .cs     (sram_cs),
-        .we     (sram_we),
-        .wstrb  (sram_wstrb),
-        .addr   (sram_addr),
-        .wdata  (sram_wdata),
-        .rdata  (sram_rdata)
+    // Port 1 belongs to the future DMA. The unit test drives it directly.
+    soc_interconnect #(.MEM_IMPL(MEM_IMPL)) u_bus (
+        .clk(clk), .rst_n(rst_n_sync), .haddr({32'b0, cpu_haddr}),
+        .hwdata({32'b0, cpu_hwdata}), .hsize({3'b0, cpu_hsize}), .hburst(6'b0),
+        .htrans({2'b0, cpu_htrans}), .hwrite({1'b0, cpu_hwrite}),
+        .hrdata(hrdata), .hready(hready), .hresp(hresp),
+        .paddr(paddr), .pwdata(pwdata), .psel(psel), .penable(penable), .pwrite(pwrite),
+        .pstrb(pstrb), .pready(pready), .pslverr(pslverr), .prdata(prdata)
     );
 
-    // =========================================================================
-    // UART register slave
-    // CLKS_PER_BIT overridden to match SoC clock (50 MHz default → 434).
-    // In simulation testbench: override to 16 for fast simulation.
-    // =========================================================================
-    uart_top #(
-        .CLKS_PER_BIT (CLKS_PER_BIT),
-        .FIFO_DEPTH   (8)
-    ) u_uart (
-        .clk     (clk),
-        .rst_n   (rst_n_sync),
-
-        // Register interface (driven by soc_bus)
-        .addr    (uart_addr),
-        .wdata   (uart_wdata),
-        .rdata   (uart_rdata),
-        .wen     (uart_wen),
-        .ren     (uart_ren),
-        .ready   (uart_ready),
-
-        // Physical pins
-        .uart_rx (uart_rx),
-        .uart_tx (uart_tx),
-
-        // Interrupt
-        .irq     (uart_irq)
+    uart_apb #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_apb (
+        .clk(clk), .rst_n(rst_n_sync), .paddr(paddr), .pwdata(pwdata), .psel(psel),
+        .penable(penable), .pwrite(pwrite), .pstrb(pstrb), .pready(pready), .pslverr(pslverr),
+        .prdata(prdata), .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(uart_irq)
     );
-
 endmodule

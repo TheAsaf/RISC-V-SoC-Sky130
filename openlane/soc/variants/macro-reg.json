@@ -1,0 +1,6 @@
+{
+    "mem_impl": 2,
+    "die_area_um": [0, 0, 950, 850],
+    "core_area_um": [20, 20, 930, 830],
+    "macro_location_um": [115, 110]
+}
