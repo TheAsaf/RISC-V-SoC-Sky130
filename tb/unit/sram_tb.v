@@ -11,7 +11,7 @@ module sram_tb;
     wire ready;
     wire [31:0] rdata;
     reg [31:0] expected [0:255];
-    integer i, lane, reads = 0, writes = 0, elapsed;
+    integer i, lane, reads = 0, writes = 0, read_cycles, write_cycles;
     always #10 clk = ~clk;
     sram_ahbl #(.MEM_IMPL(IMPL)) dut (
         .clk(clk), .rst_n(rst_n), .valid(valid), .write_access(wr),
@@ -34,12 +34,13 @@ module sram_tb;
             end
             if (cycles != (IMPL == 0 ? 1 : 2))
                 $fatal(1, "unexpected memory completion latency %0d", cycles);
-            elapsed = cycles;
             if (write_it) begin
+                write_cycles = cycles;
                 for (b=0; b<4; b=b+1)
                     if (mask[b]) expected[index][b*8 +: 8] = d[b*8 +: 8];
                 writes = writes + 1;
             end else begin
+                read_cycles = cycles;
                 if (rdata !== expected[index])
                     $fatal(1, "SRAM[%0d] got %h expected %h", index, rdata, expected[index]);
                 reads = reads + 1;
@@ -92,7 +93,7 @@ module sram_tb;
             access(0, BASE+4, 2, 0, 0);
         end
         $display("METRIC mem_impl=%0d read_cycles=%0d write_cycles=%0d reads=%0d writes=%0d",
-                 IMPL, elapsed, elapsed, reads, writes);
+                 IMPL, read_cycles, write_cycles, reads, writes);
         $display("PASS: SRAM address/data scoreboard, all byte masks, back-to-back accesses and reset");
         $finish;
     end

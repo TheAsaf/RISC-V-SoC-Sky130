@@ -66,9 +66,10 @@ module ahbl_apb_tb;
     integer apb_writes=0, setups=0, wait_cycles=0, sram_writes=0, order_count=0;
     reg [31:0] owner_addr [0:15];
     reg [31:0] saved_addr, saved_wdata;
-    reg saved_write, has_setup=0;
+    reg saved_write, has_setup=0, rom_sram_overlap=0;
     reg [3:0] saved_strb, last_strobe;
     always @(posedge clk) if (rst_n) begin
+        if (&t_valid[1:0]) rom_sram_overlap=1;
         if (t_valid[1] && t_ready[1] && t_write[1]) begin
             owner_addr[order_count]=t_addr[63:32];
             order_count=order_count+1;
@@ -169,6 +170,12 @@ module ahbl_apb_tb;
             ahb(0,SRAM+8,0,2,0,0,0,32'h56789abc);
             ahb(1,SRAM+4,0,2,0,0,0,32'h11223344);
         join
+
+        fork
+            ahb(0,32'h1ff8,0,2,0,0,0,32'hfade1ff8);
+            ahb(1,SRAM,0,2,0,0,0,32'haabbccdd);
+        join
+        if (!rom_sram_overlap) $fatal(1, "ROM fetch and DMA SRAM access did not overlap");
 
         // Exercise APB peripheral errors and unmapped/alignment errors on
         // both initiators while the other port receives its own response.
