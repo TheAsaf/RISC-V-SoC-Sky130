@@ -20,7 +20,7 @@ module cold_boot_tb;
     reg first_fetch = 0, prior_active = 0;
     always @(posedge clk) begin
         cycles = cycles + 1;
-        if (dut.rst_n_sync) begin
+        if (rst_n && dut.rst_n_sync) begin
             if (!first_fetch && dut.mem_valid && dut.mem_ready) begin
                 if (dut.mem_addr !== 0 || dut.mem_rdata[6:0] !== 7'h6f)
                     $fatal(1, "first transfer did not fetch the reset jump from ROM");
@@ -81,7 +81,7 @@ module cold_boot_tb;
     initial begin
         repeat (5) @(negedge clk);
 `ifdef SRAM_MACRO_SIM
-        // Verilator is two-state. The exact vendor model is run with both
+        // This simulator is two-state. The exact vendor model is run with both
         // default power-up and randomized initial register storage.
         if ($value$plusargs("sram-seed=%d", seed)) begin
             if (dut.u_bus.u_sram.g_macro.u_mem.u_macro.mem[0] == 0)
