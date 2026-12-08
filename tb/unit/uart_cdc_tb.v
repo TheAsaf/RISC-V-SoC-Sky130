@@ -118,17 +118,19 @@ module cdc_fifo_case #(
     end
 endmodule
 
-module uart_cdc_tb;
-    wire [2:0] fifo_done;
-    cdc_fifo_case #(.ID(0),.WR_HALF(3),.RD_HALF(8)) fast_slow (fifo_done[0]);
-    cdc_fifo_case #(.ID(1),.WR_HALF(9),.RD_HALF(4)) slow_fast (fifo_done[1]);
-    cdc_fifo_case #(.ID(2),.WR_HALF(6),.RD_HALF(7),.DRIFT(1)) drifting (fifo_done[2]);
-
+module cdc_serial_case #(
+    parameter ID=0, SYS_HALF=5, HALF_UART=7, DRIFT=0
+) (output reg done=0);
     localparam [31:0] BASE=32'h20000000;
-    localparam HALF_UART=7, BIT_NS=16*2*HALF_UART;
+    localparam BIT_NS=16*2*HALF_UART;
     reg clk=0, uart_clk=0, rst_n=0, uart_rst_n=0, pause_sys=0, pause_uart=0;
     reg rx=1;
-    always #5 if (!pause_sys) clk=!clk;
+    integer sys_edges=0;
+    always begin
+        #(SYS_HALF + ((DRIFT && sys_edges%9==0) ? 1 : 0));
+        if (!pause_sys) clk=!clk;
+        sys_edges=sys_edges+1;
+    end
     always #(HALF_UART) if (!pause_uart) uart_clk=!uart_clk;
     reg sel=0, en=0, write_op=0;
     reg [31:0] address=0, wdata=0;
@@ -184,10 +186,15 @@ module uart_cdc_tb;
 
     reg [7:0] value, spare;
     integer i, flags_reports=0;
+    reg no_stale_tx=0;
+    always @(negedge tx)
+        if (no_stale_tx) $fatal(1,"case %0d pre-reset byte appeared after system-only reset",ID);
     always @(posedge clk) if (dut.u_uart.new_events != 0) flags_reports=flags_reports+1;
     initial begin
-        $dumpfile("uart-cdc-unit.vcd");
-        $dumpvars(0,clk,uart_clk,rst_n,uart_rst_n,online,tx,rx,ready,irq);
+        if (ID==0) begin
+            $dumpfile("uart-cdc-unit.vcd");
+            $dumpvars(0,clk,uart_clk,rst_n,uart_rst_n,online,tx,rx,ready,irq);
+        end
         repeat (5) @(negedge clk);
         rst_n=1; uart_rst_n=1;
         wait (dut.u_uart.rx_armed_sys && online);
@@ -197,7 +204,7 @@ module uart_cdc_tb;
             begin
                 apb(1,0,8'ha3,0,value);
                 @(negedge tx);
-                repeat (40) @(negedge clk);
+                repeat (40) @(negedge uart_clk);
                 apb(1,12,8'h07,0,value);
                 apb(1,0,8'h72,0,value);
             end
@@ -208,7 +215,7 @@ module uart_cdc_tb;
             drive(8'h5a,1,1,0,0);
             begin
                 @(negedge rx);
-                repeat (45) @(negedge clk);
+                repeat (45) @(negedge uart_clk);
                 apb(1,12,8'h05,0,value);
             end
         join
@@ -216,7 +223,7 @@ module uart_cdc_tb;
         if (value !== 8'h5a) $fatal(1,"RX parity changed in flight");
         apb(0,8,0,0,value);
         if (value[6:4]) $fatal(1,"valid parity test flagged an error");
-        $display("PASS: acknowledged configuration and per-frame TX/RX parity");
+        $display("PASS: serial case %0d acknowledged configuration and per-frame TX/RX parity",ID);
 
         @(negedge clk); pause_sys=1;
         drive(8'h9a,1,0,1,0);
@@ -247,7 +254,7 @@ module uart_cdc_tb;
             if (value !== 8'h20+i[7:0]) $fatal(1,"RX overrun changed FIFO order");
         end
         if (irq) $fatal(1,"RX IRQ remained after queue drained");
-        $display("PASS: paused destination, pending errors, W1C priority and RX overrun");
+        $display("PASS: serial case %0d paused destination, pending errors, W1C priority and RX overrun",ID);
 
         @(negedge uart_clk); pause_uart=1;
         fork
@@ -268,9 +275,51 @@ module uart_cdc_tb;
         apb(0,8,0,0,value);
         if (!value[7] || value[6:4] || !tx_idle) $fatal(1,"old status after transport reset");
 
-        wait (&fifo_done);
-        $display("PASS: fast/slow and drifting FIFO ordering, wraparound, paused clocks and reset recovery");
+
+        // Keep old bytes in both directions and pulse only system reset.
+        wait (dut.u_uart.rx_armed_sys);
+        drive(8'h91,0,0,0,0);
+        apb(0,8,0,0,value);
+        if (value[7]) $fatal(1,"case %0d RX not populated",ID);
+        @(negedge uart_clk); pause_uart=1;
+        apb(1,0,8'h35,0,value);
+        apb(1,0,8'h52,0,value);
+        if (tx_idle) $fatal(1,"case %0d TX not populated",ID);
+        @(negedge clk); #1;
+        no_stale_tx=1; rst_n=0;
+        repeat (5) @(negedge clk);
+        rst_n=1;
+        repeat (6) @(negedge clk);
+        if (online) $fatal(1,"case %0d early release after system-only reset",ID);
+        pause_uart=0;
+        wait (online && dut.u_uart.rx_armed_sys);
+        apb(0,8,0,0,value);
+        if (!value[7] || !tx_idle || irq) $fatal(1,"case %0d old FIFO state after system-only reset",ID);
+        drive(8'h6e,0,0,0,0);
+        apb(0,4,0,0,value);
+        if (value !== 8'h6e) $fatal(1,"case %0d stale RX after system-only reset",ID);
+        $display("PASS: serial case %0d both queues flushed on system-only reset",ID);
+        $display("METRIC serial_case=%0d sys_nominal_ns=%0d uart_nominal_ns=%0d drift=%0d event_reports=%0d",
+                 ID,2*SYS_HALF,2*HALF_UART,DRIFT,flags_reports);
+        done=1;
+    end
+endmodule
+
+module uart_cdc_tb;
+    wire [2:0] fifo_done, serial_done;
+    cdc_fifo_case #(.ID(0),.WR_HALF(3),.RD_HALF(8)) fast_slow (fifo_done[0]);
+    cdc_fifo_case #(.ID(1),.WR_HALF(9),.RD_HALF(4)) slow_fast (fifo_done[1]);
+    cdc_fifo_case #(.ID(2),.WR_HALF(6),.RD_HALF(7),.DRIFT(1)) drifting (fifo_done[2]);
+    cdc_serial_case #(.ID(0),.SYS_HALF(3),.HALF_UART(8)) serial_fast_slow (serial_done[0]);
+    cdc_serial_case #(.ID(1),.SYS_HALF(9),.HALF_UART(4)) serial_slow_fast (serial_done[1]);
+    cdc_serial_case #(.ID(2),.SYS_HALF(6),.HALF_UART(7),.DRIFT(1)) serial_drifting (serial_done[2]);
+    initial begin
+        wait (&fifo_done && &serial_done);
+        $display("PASS: fast/slow and drifting FIFO and UART scoreboards, wraparound, paused clocks and reset recovery");
         $finish;
     end
-    initial begin #350000; $fatal(1,"CDC unit watchdog online=%b armed=%b fifo=%b",online,dut.u_uart.rx_armed_sys,fifo_done); end
+    initial begin
+        #350000;
+        $fatal(1,"CDC unit watchdog serial=%b fifo=%b",serial_done,fifo_done);
+    end
 endmodule

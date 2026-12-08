@@ -17,6 +17,7 @@ module cdc_reset_dma_tb;
         .uart_rx(rx), .uart_tx(tx), .irq_out(irq)
     );
     wire link_ready=dut.uart_online;
+    wire uart_domain_ready=dut.u_apb.u_uart.uart_online;
     wire rx_armed=dut.u_apb.u_uart.rx_armed_sys;
     wire dma_busy=dut.g_dma.busy;
     wire [31:0] committed=dut.g_dma.bytes_done;
@@ -81,9 +82,13 @@ module cdc_reset_dma_tb;
     endtask
 
     integer reset_at, restart_at, uart_at;
+    always @(posedge dma_irq) if (!uart_rst_n) begin
+        if (phase==1) rx_abort_cycles=sys_edges-reset_at;
+        if (phase==2) tx_abort_cycles=sys_edges-reset_at;
+    end
     initial begin
         $dumpfile("cdc-reset-dma.vcd");
-        $dumpvars(0,clk,uart_clk,rst_n,uart_rst_n,link_ready,rx_armed,dma_busy,committed,
+        $dumpvars(0,clk,uart_clk,rst_n,uart_rst_n,pause_uart,uart_domain_ready,link_ready,rx_armed,dma_busy,committed,
                   dma_error,dma_irq,tx_stalled,rx_stalled,ownership,tx_fifo_push,rx_fifo_pop,
                   serial_busy,tx,rx,phase,completed);
         repeat (6) @(negedge clk);
@@ -108,7 +113,6 @@ module cdc_reset_dma_tb;
         repeat (8) @(negedge clk);
         if (committed!=3 || !dma_irq || ownership || link_ready)
             $fatal(1,"RX abort did not retain the committed prefix");
-        rx_abort_cycles=sys_edges-reset_at;
         uart_rst_n=1;
         repeat (6) begin rx=!rx; #(BIT_NS); end
         rx=1;
@@ -125,7 +129,6 @@ module cdc_reset_dma_tb;
         repeat (8) @(negedge clk);
         if (committed!=9 || !dma_irq || ownership)
             $fatal(1,"TX abort did not retain its committed FIFO prefix");
-        tx_abort_cycles=sys_edges-reset_at;
         uart_rst_n=1;
         repeat (12) @(negedge clk);
         if (link_ready) $fatal(1,"recovery with UART clock paused");
@@ -141,7 +144,7 @@ module cdc_reset_dma_tb;
         wait (pass);
         if (completed!=4 || !dut.tx_idle || dma_irq || !link_ready)
             $fatal(1,"post-reset TX did not finish cleanly");
-        $display("METRIC rx_abort_prefix=3 tx_abort_prefix=9 checked_rx_abort_within_sys_cycles=%0d checked_tx_abort_within_sys_cycles=%0d",
+        $display("METRIC rx_abort_prefix=3 tx_abort_prefix=9 rx_abort_sys_cycles=%0d tx_abort_sys_cycles=%0d",
                  rx_abort_cycles,tx_abort_cycles);
         $display("PASS: UART-only reset, committed DMA prefixes, SRAM DMA continuity, paused clock and clean UART retry");
         $finish;

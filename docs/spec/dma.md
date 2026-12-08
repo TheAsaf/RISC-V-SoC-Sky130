@@ -50,9 +50,9 @@ DMA DONE in TX mode means that the last byte entered the FIFO. Software can
 wait for an empty FIFO and inactive serializer using UART STATUS bits 1 and 0.
 An RX byte accepted into the buffer can be lost if its SRAM write fails.
 On a UART offline indication, an issued AHB transfer drains before reporting
-the committed prefix. In this single-clock SoC the UART shares the system
-reset, which clears all DMA state. The unit test separately exercises loss
-of the UART-online input.
+the committed prefix. A UART-only reset aborts DMA peripheral modes and
+leaves SRAM-to-SRAM mode active. A system reset clears DMA state.
+[UART reset and recovery](cdc-reset.md)
 
 ## Benchmarks
 

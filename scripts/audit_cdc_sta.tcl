@@ -45,6 +45,34 @@ proc audit_cdc_sta {} {
     puts "PASS both clocks, Gray max/min constraints, scalar exceptions and bundled-data paths"
 }
 
+proc audit_cdc_placement {} {
+    global cdc_gray_paths cdc_scalar_paths rx_pad_stage rx_local_d
+    set block [ord::get_db_block]
+    set units [$block getDefUnits]
+    set paths [concat $cdc_gray_paths $cdc_scalar_paths]
+    lappend paths [list uart_rx {} {} $rx_pad_stage $rx_local_d]
+    foreach path $paths {
+        lassign $path name launch first meta second
+        set meta_inst [$block findInst [get_full_name $meta]]
+        set sync_inst [$block findInst [lindex [split [get_full_name $second] /] 0]]
+        foreach inst [list $meta_inst $sync_inst] {
+            if {$inst eq "NULL" || ![$inst isPlaced]} {
+                error "routed synchronizer stage is absent or unplaced: $name"
+            }
+            set term [$inst findITerm D]
+            set net [$term getNet]
+            if {$net eq "NULL" || [$net getWire] eq "NULL"} {
+                error "routed synchronizer stage has no data wire: $name"
+            }
+        }
+        lassign [$meta_inst getLocation] x1 y1
+        lassign [$sync_inst getLocation] x2 y2
+        set distance [expr {double(abs($x1-$x2)+abs($y1-$y2))/$units}]
+        puts "CDC_PLACED $name [get_full_name $meta] [$sync_inst getName] stage_spacing_um=$distance"
+    }
+    puts "PASS placed and routed first- and second-stage synchronizer data pins"
+}
+
 if {[info exists ::env(CDC_READ_DB)]} {
     read_db $::env(CDC_READ_DB)
 } else {
@@ -59,6 +87,11 @@ if {![info exists ::env(CDC_READ_DB)]} {
     link_design soc_top
 }
 read_sdc openlane/soc/soc_top.sdc
+if {[info exists ::env(CDC_READ_DB)]} {
+    read_spef $::env(CDC_OUT)/routed.spef
+    set_propagated_clock [all_clocks]
+    audit_cdc_placement
+}
 audit_cdc_sta
 write_sdc $::env(CDC_OUT)/active.sdc
 
