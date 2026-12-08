@@ -26,7 +26,6 @@ module uart_mmio_tb;
     );
 
     integer tx_count = 0, rx_count = 0, stalls = 0, i;
-    reg [31:0] observed;
     always @(posedge clk) if (rst_n) begin
         if (valid && ready && addr == TX && strobe[0]) tx_count = tx_count + 1;
         if (valid && ready && addr == RX && strobe == 0 && !uart.rx_empty)
@@ -172,13 +171,18 @@ module uart_mmio_tb;
 
         // Write CTRL on the exact candidate-start edge, after RX synchronizes.
         fork
-            incoming(8'h01, 1, 1, 1);
+            incoming(8'h03, 1, 0, 1);
             begin
                 wait (uart.u_rx.rx_sync == 0);
-                write_reg(CTRL, 4, 4'b0001);
+                @(negedge clk);
+                if (uart.u_rx.state !== 0 || uart.u_rx.rx_sync !== 0)
+                    $fatal(1, "CTRL write did not line up with RX candidate start");
+                addr = CTRL; wdata = 4; strobe = 4'b0001; valid = 1;
+                @(negedge clk);
+                valid = 0;
             end
         join
-        expect_read(RX, 1, 8'hff);
+        expect_read(RX, 3, 8'hff);
         incoming(8'h00, 0, 0, 1);
         expect_read(STATUS, 8'h08, 8'hb8);
         expect_read(RX, 0, 8'hff);
@@ -189,7 +193,11 @@ module uart_mmio_tb;
         fork
             begin
                 write_reg(TX, 0, 4'b0001);
-                write_reg(CTRL, 7, 4'b0001);
+                // write_reg returns at the first falling edge after enqueue.
+                if (!uart.tx_take) $fatal(1, "CTRL write missed TX serializer acceptance");
+                addr = CTRL; wdata = 7; strobe = 4'b0001; valid = 1;
+                @(negedge clk);
+                valid = 0;
                 write_reg(TX, 0, 4'b0001);
                 @(posedge serial_tx);
                 @(negedge serial_tx);

@@ -16,10 +16,9 @@ module uart_top #(
     output wire       irq
 );
     localparam [2:0] REG_TX_DATA = 0, REG_RX_DATA = 1, REG_STATUS = 2, REG_CTRL = 3;
-    localparam [7:0] STATUS_W1C = 8'h70;
 
     reg parity_en, parity_odd, irq_en;
-    reg [7:0] errors;
+    reg [2:0] errors;
     wire fifo_full, fifo_empty, tx_busy;
     wire [7:0] tx_data;
     wire tx_request = wen && addr == REG_TX_DATA;
@@ -43,9 +42,8 @@ module uart_top #(
     wire rx_full, rx_empty;
     wire rx_pop = accept && ren && addr == REG_RX_DATA && !rx_empty;
     wire rx_overrun = rx_valid_w && rx_full && !rx_pop;
-    wire [7:0] accepted_clear_mask = accept && wen && addr == REG_STATUS
-                                    ? (wdata & STATUS_W1C) : 8'b0;
-    wire [7:0] new_events = {1'b0, rx_overrun, parity_err_w, frame_err_w, 4'b0};
+    wire [2:0] accepted_clear_mask = accept && wen && addr == REG_STATUS ? wdata[6:4] : 3'b0;
+    wire [2:0] new_events = {rx_overrun, parity_err_w, frame_err_w};
 
     uart_rx #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_rx (
         .clk(clk), .rst_n(rst_n), .rx(uart_rx), .parity_en(parity_en),
@@ -72,7 +70,7 @@ module uart_top #(
     always @* begin
         case (addr)
             REG_RX_DATA: rdata = rx_empty ? 8'b0 : rx_head;
-            REG_STATUS:  rdata = {rx_empty, errors[6:4], !rx_empty, fifo_full, fifo_empty, tx_busy};
+            REG_STATUS:  rdata = {rx_empty, errors, !rx_empty, fifo_full, fifo_empty, tx_busy};
             REG_CTRL:    rdata = {5'b0, irq_en, parity_odd, parity_en};
             default:     rdata = 0;
         endcase

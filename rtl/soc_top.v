@@ -6,15 +6,16 @@
 //     - PicoRV32 (RV32I, ENABLE_IRQ=1)
 //     - soc_bus  (address decoder + UART width adapter)
 //     - soc_sram (1 KB behavioral SRAM)
-//     - uart_top (existing UART IP, unmodified)
+//     - boot_rom (generated firmware image)
+//     - uart_top (TX/RX queues and UART MMIO)
 //
 //   Implements a 2-FF reset synchronizer so all internal modules see a
 //   clean synchronous reset deassertion regardless of when the external
 //   rst_n pad releases.
 //
 //   Interrupt topology:
-//     uart_top.irq → picorv32.irq[0]
-//     irq[31:1]    = 0 (no other sources)
+//     uart_top.irq → picorv32.irq[3]
+//     irq[4] is reserved and tied low with all other unused inputs
 //
 // Parameters:
 //   CLKS_PER_BIT — Baud divisor passed to uart_top.
@@ -70,7 +71,7 @@ module soc_top #(
 
     // External level interrupts. Slot 4 is reserved for DMA.
     wire uart_irq;
-    wire [31:0] cpu_irq = {28'b0, uart_irq, 3'b0};
+    wire [31:0] cpu_irq = {27'b0, 1'b0, uart_irq, 3'b0};
     assign irq_out = uart_irq;
 
     picorv32 #(

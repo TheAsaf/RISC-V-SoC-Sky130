@@ -6,9 +6,10 @@
 | `picorv32` | Upstream RV32I CPU with a 32-bit native memory interface. |
 | `soc_bus` | Combinational address decoding, memory response routing and UART MMIO adaptation. |
 | `soc_sram` | 256×32 writable array with byte strobes and a combinational read. |
-| `uart_top` | UART MMIO registers, TX FIFO, RX holding register and IRQ. |
+| `boot_rom` | Generated 2 KiB read-only firmware image. |
+| `uart_top` | UART MMIO registers, TX/RX FIFOs and IRQ. |
 | `uart_tx`, `uart_rx` | Frame serialization, receive sampling and parity. |
-| `sync_fifo` | Single-clock TX queue with a fall-through read. |
+| `sync_fifo` | Single-clock queue with a fall-through read. |
 
 ### uart_tx
 
