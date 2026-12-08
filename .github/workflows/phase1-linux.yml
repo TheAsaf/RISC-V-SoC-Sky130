@@ -56,7 +56,7 @@ jobs:
             cat "$PDK_ROOT/sky130A/SOURCES"
           BASH
 
-      - name: Preflight and synthesize in the pinned Nix shell
+      - name: Verify Phase 1 in the pinned Nix shell
         env:
           OPENLANE_FLAKE: ${{ steps.setup.outputs.flake }}
         run: |
@@ -112,3 +112,4 @@ jobs:
             build/legacy-ff/linux-synth.log
             openlane/soc/runs/phase0-linux-synth/*.log
             openlane/soc/runs/phase0-linux-synth/*-yosys-synthesis/*.log
+            openlane/soc/runs/phase0-linux-synth/*-verilator-lint/*.log
