@@ -1,0 +1,16 @@
+# Phase 0 reference flow. Linux qualification remains a separate gate.
+platform=x86_64-linux
+openlane_version=2.3.10
+openlane_flake=github:chipfoundry/openlane2/b89f7866fd3d19da470220baf89d0e7804962941
+nix_eda_revision=8200035e013b010c6fa396e9f826dd2837774686
+nixpkgs_revision=805a384895c696f802a9bf5bf4720f37385df547
+riscv_compiler_package=pkgsCross.riscv32-embedded.stdenv.cc
+simulator_packages=iverilog,verilator
+solver_package=z3
+sky130_pdk_revision=0fe599b2afb6708d281543108caf8310912f54af
+# Observed host diagnostics.
+host_yosys_revision=70a11c6bf0e8dd669f56c7da3587f78b405138e2
+host_iverilog_version=13.0
+host_verilator_version=5.044
+host_klayout_version=0.30.7
+host_openroad_revision=dcf36133a369abc8f3c5e5738cd4d82e4903c0e0

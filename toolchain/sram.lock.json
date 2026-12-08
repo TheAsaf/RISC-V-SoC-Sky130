@@ -1,0 +1,30 @@
+{
+  "macro": "sky130_sram_1kbyte_1rw1r_32x256_8",
+  "pdk": "sky130A",
+  "open_pdks_revision": "0fe599b2afb6708d281543108caf8310912f54af",
+  "source": "Ciel-installed open_pdks sky130A / sky130_sram_macros",
+  "corner": "TT_1p8V_25C",
+  "views": {
+    "lef": {
+      "path": "libs.ref/sky130_sram_macros/lef/sky130_sram_1kbyte_1rw1r_32x256_8.lef",
+      "sha256": "f5389fa908c5876ef034c487b4363e755b3e13bf88ba924815c6fcea17965b92"
+    },
+    "gds": {
+      "path": "libs.ref/sky130_sram_macros/gds/sky130_sram_1kbyte_1rw1r_32x256_8.gds",
+      "sha256": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7"
+    },
+    "model": {
+      "path": "libs.ref/sky130_sram_macros/verilog/sky130_sram_1kbyte_1rw1r_32x256_8.v",
+      "sha256": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb"
+    },
+    "liberty_tt": {
+      "path": "libs.ref/sky130_sram_macros/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib",
+      "sha256": "f36f91f35700d936c1c82aeaffed0084b938aceed60551588ae9a02cbd706f56"
+    },
+    "spice": {
+      "path": "libs.ref/sky130_sram_macros/spice/sky130_sram_1kbyte_1rw1r_32x256_8.spice",
+      "sha256": "40ca6e140b45a85adfa0f70095bbf13d6270a79f0a30e3344f164cfc250afcf5"
+    }
+  },
+  "synthesis_stub": "Derived from the locked model with Yosys read_verilog -lib -D USE_POWER_PINS."
+}

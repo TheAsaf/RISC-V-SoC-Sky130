@@ -521,7 +521,7 @@ def plot_fifo_burst(data, out_path):
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    vcd_path = os.path.join(os.path.dirname(__file__), "..", "tb", "uart_top_tb.vcd")
+    vcd_path = os.path.join(os.path.dirname(__file__), "..", "build", "tb", "uart_top_tb.vcd")
     img_dir  = os.path.join(os.path.dirname(__file__), "images")
     os.makedirs(img_dir, exist_ok=True)
 

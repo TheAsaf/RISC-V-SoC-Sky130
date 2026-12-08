@@ -145,11 +145,11 @@ module soc_top_tb;
     integer errors   = 0;
     integer test_num = 0;
 
-    task pass; input [8*40-1:0] msg; begin
+    task pass; input [8*96-1:0] msg; begin
         $display("  PASS: %0s", msg);
     end endtask
 
-    task fail; input [8*40-1:0] msg; begin
+    task fail; input [8*96-1:0] msg; begin
         $display("  FAIL: %0s", msg);
         errors = errors + 1;
     end endtask
@@ -228,8 +228,16 @@ module soc_top_tb;
     // the rest of the 1 KB remain as the NOP sled from soc_sram.v.
     // =========================================================================
     initial begin : fw_load
+        reg [4095:0] firmware_path;
+        integer firmware_file;
+        if (!$value$plusargs("firmware=%s", firmware_path))
+            firmware_path = "../firmware/firmware.hex";
+        firmware_file = $fopen(firmware_path, "r");
+        if (!firmware_file)
+            $fatal(1, "Cannot open firmware image %0s", firmware_path);
+        $fclose(firmware_file);
         #1;
-        $readmemh("../firmware/firmware.hex", dut.u_sram.mem, 0, 15);
+        $readmemh(firmware_path, dut.u_sram.mem, 0, 15);
     end
 
     // =========================================================================
@@ -427,6 +435,8 @@ module soc_top_tb;
         else
             $display("  %0d FAILURE(S) across %0d tests", errors, test_num);
         $display("================================================\n");
+        if (errors != 0)
+            $fatal(1, "Directed regression failed");
         $finish;
     end
 
@@ -435,9 +445,7 @@ module soc_top_tb;
     // =========================================================================
     initial begin
         #(CLK_PERIOD * 5000);
-        $display("\nTIMEOUT: simulation exceeded 5000 cycles");
-        errors = errors + 1;
-        $finish;
+        $fatal(1, "TIMEOUT: SoC simulation exceeded 5000 cycles");
     end
 
 endmodule
