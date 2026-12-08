@@ -68,49 +68,20 @@ module soc_top #(
     wire [ 3:0] mem_wstrb;
     wire [31:0] mem_rdata;
 
-    // =========================================================================
-    // Interrupt wiring
-    // PicoRV32 IRQ vector is 32 bits wide. We use only bit 0 for UART.
-    // =========================================================================
-    wire        uart_irq;
-    wire [31:0] cpu_irq = {31'b0, uart_irq};
+    // External level interrupts. Slot 4 is reserved for DMA.
+    wire uart_irq;
+    wire [31:0] cpu_irq = {28'b0, uart_irq, 3'b0};
+    assign irq_out = uart_irq;
 
-    assign irq_out = uart_irq;   // expose on pin for debug / waveform capture
-
-    // =========================================================================
-    // PicoRV32 — RV32I, interrupts enabled
-    //
-    // Configuration rationale:
-    //   ENABLE_MUL=0, ENABLE_DIV=0 — M-extension adds ~400 cells of
-    //     combinational multiply/divide logic and creates tight timing paths.
-    //     Not needed for UART demo firmware.
-    //   ENABLE_COMPRESSED=0 — C-extension complicates the fetch unit.
-    //     RV32I is sufficient and keeps the decoder auditable.
-    //   ENABLE_IRQ=1 — Required for UART receive interrupt.
-    //   ENABLE_IRQ_QREGS=0 — IRQ quick-save registers (q0-q3) add 128 DFFs
-    //     with no benefit when firmware explicitly saves/restores context.
-    //   BARREL_SHIFTER=1 — Single-cycle shifts. Without this, each shift is a
-    //     loop consuming multiple cycles. At 50 MHz it's free in area terms.
-    //   STACKADDR — initialise stack pointer to top of SRAM (0x400 = 1 KB).
-    //     PicoRV32 loads sp from STACKADDR before the first instruction, so
-    //     firmware start.S does not need to set up the stack manually.
-    //   PROGADDR_RESET=0 — Reset vector at 0x0 (bottom of SRAM).
-    //   PROGADDR_IRQ=0x10 — IRQ handler entry point at SRAM word 4 (byte 16).
-    //     Firmware places a jump instruction here in the reset vector table.
-    // =========================================================================
     picorv32 #(
-        .ENABLE_MUL        (0),
-        .ENABLE_DIV        (0),
-        .COMPRESSED_ISA    (0),
-        .ENABLE_IRQ        (1),
-        .ENABLE_IRQ_QREGS  (0),
-        .BARREL_SHIFTER    (1),
-        .STACKADDR         (32'h0000_0400),  // top of 1 KB SRAM
-        .PROGADDR_RESET    (32'h0000_0000),  // reset vector
-        .PROGADDR_IRQ      (32'h0000_0010)   // IRQ vector (byte 16)
+        .ENABLE_MUL(0), .ENABLE_DIV(0), .COMPRESSED_ISA(0),
+        .ENABLE_IRQ(1), .ENABLE_IRQ_QREGS(1),
+        .LATCHED_IRQ(32'hffff_ffe7),
+        .BARREL_SHIFTER(1),
+        .STACKADDR(32'h1000_0400),
+        .PROGADDR_RESET(32'h0000_0000), .PROGADDR_IRQ(32'h0000_0010)
     ) u_cpu (
-        .clk        (clk),
-        .resetn     (rst_n_sync),            // PicoRV32 uses active-high resetn
+        .clk(clk), .resetn(rst_n_sync),
 
         // Memory interface
         .mem_valid  (mem_valid),
@@ -155,37 +126,23 @@ module soc_top #(
     // =========================================================================
     wire [ 2:0] uart_addr;
     wire [ 7:0] uart_wdata, uart_rdata;
-    wire        uart_wen, uart_ren;
+    wire        uart_wen, uart_ren, uart_ready;
+    wire [8:0] rom_addr;
+    wire [31:0] rom_rdata;
+
+    boot_rom u_rom (.addr(rom_addr), .rdata(rom_rdata));
 
     // =========================================================================
     // soc_bus — address decode and UART adapter
     // =========================================================================
     soc_bus u_bus (
-        .clk        (clk),
-        .rst_n      (rst_n_sync),
-
-        // CPU side
-        .mem_valid  (mem_valid),
-        .mem_ready  (mem_ready),
-        .mem_addr   (mem_addr),
-        .mem_wdata  (mem_wdata),
-        .mem_wstrb  (mem_wstrb),
-        .mem_rdata  (mem_rdata),
-
-        // SRAM side
-        .sram_cs    (sram_cs),
-        .sram_we    (sram_we),
-        .sram_wstrb (sram_wstrb),
-        .sram_addr  (sram_addr),
-        .sram_wdata (sram_wdata),
-        .sram_rdata (sram_rdata),
-
-        // UART side
-        .uart_addr  (uart_addr),
-        .uart_wdata (uart_wdata),
-        .uart_rdata (uart_rdata),
-        .uart_wen   (uart_wen),
-        .uart_ren   (uart_ren)
+        .rst_n(rst_n_sync), .mem_valid(mem_valid), .mem_ready(mem_ready),
+        .mem_addr(mem_addr), .mem_wdata(mem_wdata), .mem_wstrb(mem_wstrb), .mem_rdata(mem_rdata),
+        .rom_addr(rom_addr), .rom_rdata(rom_rdata),
+        .sram_cs(sram_cs), .sram_we(sram_we), .sram_wstrb(sram_wstrb),
+        .sram_addr(sram_addr), .sram_wdata(sram_wdata), .sram_rdata(sram_rdata),
+        .uart_addr(uart_addr), .uart_wdata(uart_wdata), .uart_rdata(uart_rdata),
+        .uart_wen(uart_wen), .uart_ren(uart_ren), .uart_ready(uart_ready)
     );
 
     // =========================================================================
@@ -204,7 +161,7 @@ module soc_top #(
     );
 
     // =========================================================================
-    // uart_top — existing UART IP (zero modifications)
+    // UART register slave
     // CLKS_PER_BIT overridden to match SoC clock (50 MHz default → 434).
     // In simulation testbench: override to 16 for fast simulation.
     // =========================================================================
@@ -221,6 +178,7 @@ module soc_top #(
         .rdata   (uart_rdata),
         .wen     (uart_wen),
         .ren     (uart_ren),
+        .ready   (uart_ready),
 
         // Physical pins
         .uart_rx (uart_rx),

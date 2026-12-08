@@ -9,13 +9,6 @@
 //     - Combinational read: data appears same cycle as address + cs
 //     - Synchronous write: data written on posedge clk when we && cs
 //
-//   Physical design note:
-//     For a real sky130 tapeout, replace this module body with an
-//     instantiation of sky130_sram_1kbyte_1rw1r_32x256_8. That macro
-//     has a registered (1-cycle latency) read output, which requires
-//     soc_bus to insert one wait state for reads (mem_ready_r path).
-//     All bus logic for that case is already annotated in soc_bus.v.
-//
 // Parameters:
 //   DEPTH — word count. Default 256 (1 KB). Must match address decode
 //           in soc_bus.v (SRAM_TOP = DEPTH*4 - 1).
@@ -38,9 +31,6 @@ module soc_sram #(
 
     // -----------------------------------------------------------------------
     // Storage array
-    // Synthesis: infers 8192 DFFs (4 × 256 × 8-bit). Area ~8000 cells on
-    // sky130 HD. Acceptable for architecture demonstration; replace with
-    // hardened macro for production.
     // -----------------------------------------------------------------------
     reg [31:0] mem [0:DEPTH-1];
 
@@ -66,14 +56,15 @@ module soc_sram #(
     assign rdata = cs ? mem[addr] : 32'h0;
 
     // -----------------------------------------------------------------------
-    // Simulation: zero-initialise memory so unloaded firmware reads as NOP
-    // (RISC-V NOP = 32'h00000013 = ADDI x0,x0,0; 32'h0 = illegal trap).
-    // The testbench overwrites this via $readmemh before the CPU starts.
-    // -----------------------------------------------------------------------
+    // Optional randomized power-up model used solely by the simulation build.
+    // The normal RTL has no memory initialization.
+`ifdef SRAM_SIM_RANDOM_INIT
     integer i;
+    integer seed;
     initial begin
-        for (i = 0; i < DEPTH; i = i + 1)
-            mem[i] = 32'h00000013;  // NOP sled — safe default
+        if ($value$plusargs("sram-seed=%d", seed))
+            for (i = 0; i < DEPTH; i = i + 1)
+                mem[i] = $urandom(seed);
     end
-
+`endif
 endmodule

@@ -62,6 +62,8 @@ module uart_rx #(
     reg         rx_parity;         // running XOR of received data bits
     reg         parity_fail;       // latched within a frame
 
+    reg frame_parity_en, frame_parity_odd;
+
     wire baud_tick      = (baud_cnt == CLKS_PER_BIT - 1);
     wire half_baud_tick = (baud_cnt == (CLKS_PER_BIT / 2) - 1);
 
@@ -80,6 +82,7 @@ module uart_rx #(
             parity_err  <= 1'b0;
             rx_parity   <= 1'b0;
             parity_fail <= 1'b0;
+            {frame_parity_en, frame_parity_odd} <= 0;
         end else begin
             // Defaults — all status outputs are single-cycle pulses
             rx_valid   <= 1'b0;
@@ -94,6 +97,7 @@ module uart_rx #(
                     baud_cnt <= 16'd0;
                     if (rx_sync == 1'b0) begin
                         state <= S_START;
+                        {frame_parity_en, frame_parity_odd} <= {parity_en, parity_odd};
                     end
                 end
 
@@ -128,7 +132,7 @@ module uart_rx #(
                         shift_reg[bit_idx] <= rx_sync;
                         rx_parity          <= rx_parity ^ rx_sync;
                         if (bit_idx == 3'd7)
-                            state <= parity_en ? S_PARITY : S_STOP;
+                            state <= frame_parity_en ? S_PARITY : S_STOP;
                         else
                             bit_idx <= bit_idx + 3'd1;
                     end else begin
@@ -144,7 +148,7 @@ module uart_rx #(
                         baud_cnt <= 16'd0;
                         // For even parity: data XOR == 0, so parity bit == rx_parity
                         // For odd  parity: data XOR == 1, so parity bit == ~rx_parity
-                        if (parity_odd)
+                        if (frame_parity_odd)
                             parity_fail <= (rx_parity ^ rx_sync) != 1'b1;
                         else
                             parity_fail <= (rx_parity ^ rx_sync) != 1'b0;
@@ -160,15 +164,10 @@ module uart_rx #(
                 S_STOP: begin
                     if (baud_tick) begin
                         baud_cnt <= 16'd0;
-                        if (rx_sync == 1'b1) begin
-                            // Valid stop bit
-                            rx_data    <= shift_reg;
-                            rx_valid   <= ~parity_fail;
-                            parity_err <= parity_fail;
-                        end else begin
-                            // Framing error — stop bit expected HIGH
-                            frame_err <= 1'b1;
-                        end
+                        rx_data    <= shift_reg;
+                        rx_valid   <= rx_sync && !parity_fail;
+                        parity_err <= parity_fail;
+                        frame_err  <= !rx_sync;
                         state <= S_IDLE;
                     end else begin
                         baud_cnt <= baud_cnt + 16'd1;

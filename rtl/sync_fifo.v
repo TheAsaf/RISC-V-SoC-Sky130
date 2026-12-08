@@ -48,16 +48,18 @@ module sync_fifo #(
     // Combinational read (fall-through)
     assign rd_data = mem[rd_ptr[ADDR_WIDTH-1:0]];
 
+    wire pop = rd_en && !empty;
+
     always @(posedge clk) begin
         if (!rst_n) begin
             wr_ptr <= {(ADDR_WIDTH+1){1'b0}};
             rd_ptr <= {(ADDR_WIDTH+1){1'b0}};
         end else begin
-            if (wr_en && !full) begin
+            if (wr_en && (!full || pop)) begin
                 mem[wr_ptr[ADDR_WIDTH-1:0]] <= wr_data;
                 wr_ptr <= wr_ptr + 1'b1;
             end
-            if (rd_en && !empty) begin
+            if (pop) begin
                 rd_ptr <= rd_ptr + 1'b1;
             end
         end

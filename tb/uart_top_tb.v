@@ -53,7 +53,7 @@ module uart_top_tb;
     reg        ren;
     wire       uart_tx_pin;
     reg        uart_rx_pin;
-    wire       irq;
+    wire       irq, ready;
 
     // Loopback: TX drives RX
     wire loopback = uart_tx_pin;
@@ -72,6 +72,7 @@ module uart_top_tb;
         .rdata   (rdata),
         .wen     (wen),
         .ren     (ren),
+        .ready   (ready),
         .uart_rx (uart_rx_pin),
         .uart_tx (uart_tx_pin),
         .irq     (irq)
@@ -107,7 +108,9 @@ module uart_top_tb;
             addr  = a;
             wdata = d;
             wen   = 1'b1;
-            @(posedge clk); #1;   // DUT captures on this edge
+            @(posedge clk);
+            while (!ready) @(posedge clk);
+            #1;
             wen = 1'b0;
         end
     endtask
@@ -119,8 +122,9 @@ module uart_top_tb;
             @(posedge clk); #1;
             addr = a;
             ren  = 1'b1;
-            @(posedge clk); #1;   // DUT processes ren; combinational rdata valid
-            d = rdata;            // capture before ren deasserts
+            @(posedge clk);
+            d = rdata;            // sample the head on the acceptance edge
+            #1;
             ren = 1'b0;
         end
     endtask

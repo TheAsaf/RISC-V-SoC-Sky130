@@ -10,7 +10,8 @@
         "dir::../../rtl/uart_top.v",
         "dir::../../rtl/soc_sram.v",
         "dir::../../rtl/soc_bus.v",
-        "dir::../../rtl/soc_top.v"
+        "dir::../../rtl/soc_top.v",
+        "dir::../../build/firmware/boot_rom.v"
     ],
     "CLOCK_PORT": "clk",
     "CLOCK_PERIOD": 20.0,

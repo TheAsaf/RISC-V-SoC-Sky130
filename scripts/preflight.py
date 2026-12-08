@@ -182,7 +182,7 @@ def main():
         if args.profile == "rtl":
             for name in ("iverilog", "vvp", "yosys"):
                 print(f"{name}: {tool(name)}")
-            required_file(ROOT / "firmware/firmware.hex")
+            required_file(ROOT / "firmware/gen_boot_rom.py")
             print("PASS: RTL preflight")
         elif args.profile == "sky130-macro":
             macro_preflight()
