@@ -1,0 +1,146 @@
+name: Phase 3 DMA and benchmark qualification
+
+on:
+  push:
+    branches: [phase-3/dma]
+
+permissions:
+  contents: read
+
+jobs:
+  phase3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Record the runner and locked revisions
+        id: setup
+        run: |
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -sm)" = "Linux x86_64"
+          mkdir -p build/ci
+          echo "PDK_ROOT=$RUNNER_TEMP/phase3-pdk" >> "$GITHUB_ENV"
+          git rev-parse HEAD | tee build/ci/commit.txt
+          uname -sm | tee build/ci/platform.txt
+          echo "flake=$(sed -n 's/^openlane_flake=//p' toolchain/versions.lock)" >> "$GITHUB_OUTPUT"
+          echo "pdk=$(sed -n 's/^sky130_pdk_revision=//p' toolchain/versions.lock)" >> "$GITHUB_OUTPUT"
+
+      - uses: cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99 # v31.10.0
+
+      - name: Install the pinned RV32 firmware toolchain
+        timeout-minutes: 5
+        run: |
+          source_list="$RUNNER_TEMP/rv32-toolchain.list"
+          opts=(-o "Dir::Etc::sourcelist=$source_list" -o Dir::Etc::sourceparts=-
+                -o Acquire::Retries=1 -o Acquire::https::Timeout=15
+                -o Acquire::ForceIPv4=true -o Acquire::Languages=none)
+          for mirror in https://archive.ubuntu.com/ubuntu https://azure.archive.ubuntu.com/ubuntu; do
+            printf 'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] %s noble main universe\n' "$mirror" > "$source_list"
+            if sudo apt-get "${opts[@]}" -o APT::Update::Error-Mode=any update -q &&
+               sudo apt-get "${opts[@]}" install -y --no-install-recommends \
+                 gcc-riscv64-unknown-elf=13.2.0-11ubuntu1+12 binutils-riscv64-unknown-elf=2.42-1ubuntu1+6; then
+              riscv64-unknown-elf-gcc --version | tee build/ci/riscv-toolchain.log
+              riscv64-unknown-elf-objcopy --version | tee -a build/ci/riscv-toolchain.log
+              exit 0
+            fi
+          done
+          exit 1
+
+      - name: Install the pinned Sky130 PDK
+        env:
+          PDK_REVISION: ${{ steps.setup.outputs.pdk }}
+        run: |
+          set -o pipefail
+          bash -euo pipefail -s <<'BASH' 2>&1 | tee build/ci/pdk.log
+            wheel=ciel-3.3.0-py3-none-any.whl
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/$wheel" \
+              "https://github.com/fossi-foundation/ciel/releases/download/3.3.0/$wheel"
+            printf '%s  %s\n' b4610b90d766d37b2eaa44c0fb67b348a8715f415b12a841a2596ce4b63c5a3c \
+              "$RUNNER_TEMP/$wheel" | sha256sum --check
+            python3 -m venv "$RUNNER_TEMP/ciel-venv"
+            "$RUNNER_TEMP/ciel-venv/bin/pip" install --disable-pip-version-check "$RUNNER_TEMP/$wheel"
+            "$RUNNER_TEMP/ciel-venv/bin/ciel" enable --pdk-family sky130 \
+              --include-libraries default --include-libraries sky130_fd_sc_hd \
+              --include-libraries sky130_sram_macros "$PDK_REVISION"
+            cat "$PDK_ROOT/sky130A/SOURCES"
+          BASH
+
+      - name: Verify Phase 3 in the pinned Nix shell
+        env:
+          OPENLANE_FLAKE: ${{ steps.setup.outputs.flake }}
+        run: |
+          set -o pipefail
+          set +e
+          nix develop --accept-flake-config --no-write-lock-file "$OPENLANE_FLAKE" --command bash -s <<'BASH' 2>&1 | tee build/ci/nix.log
+          set -o pipefail
+          nix --version
+          git rev-parse HEAD
+          openlane --version
+          yosys -V
+          openroad -version
+
+          run_check() {
+            local stage="$1"
+            shift
+            "$@" 2>&1 | tee "build/ci/$stage.log"
+            local status=("$?" "${PIPESTATUS[@]}")
+            printf '%s pipeline=%s make=%s tee=%s\n' "$stage" "${status[@]}" |
+              tee -a build/ci/exit-codes.txt
+            return "${status[0]}"
+          }
+
+          run_check preflight make preflight PROFILE=physical-linux || exit $?
+          run_check firmware make firmware APP=uart_smoke || exit $?
+          export SIM_CXX=/usr/bin/g++
+          failed=0
+          run_check baseline-collisions make baseline-collisions || failed=1
+          run_check phase1-uart make unit SUITE=uart || failed=1
+          run_check phase1-regression make legacy-regression || failed=1
+          run_check phase2-bus make unit SUITE=bus || failed=1
+          for memory in ff-comb ff-reg macro-reg; do
+            run_check "scoreboard-$memory" make unit SUITE=sram MEM="$memory" || failed=1
+            run_check "cold-boot-$memory" make e2e TEST=cold-boot-uart MEM="$memory" || failed=1
+            run_check "irq-context-$memory" make e2e TEST=uart-irq-context MEM="$memory" || failed=1
+          done
+          run_check map-ff-comb make synth VARIANT=ff-comb || failed=1
+          run_check map-ff-reg make synth VARIANT=ff-reg || failed=1
+          run_check physical-macro-reg make physical VARIANT=macro-reg STAGE=floorplan || failed=1
+          run_check phase3-unit make unit SUITE=dma || failed=1
+          for memory in ff-reg macro-reg; do
+            run_check "phase3-smoke-$memory" make e2e TEST=dma-all-modes MEM="$memory" || failed=1
+            run_check "phase3-bench-$memory" make bench SUITE=dma MEM="$memory" || failed=1
+            run_check "phase3-area-$memory" make dma-area MEM="$memory" || failed=1
+          done
+          exit "$failed"
+          BASH
+          nix_status=("$?" "${PIPESTATUS[@]}")
+          printf 'nix pipeline=%s nix=%s tee=%s\n' "${nix_status[@]}" | tee -a build/ci/exit-codes.txt
+          exit "${nix_status[0]}"
+
+      - name: Upload raw Phase 3 evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phase3-linux-evidence
+          if-no-files-found: warn
+          path: |
+            build/ci/
+            build/tb/**/*.log
+            build/tb/*results.txt
+            build/firmware/boot_rom.v
+            build/phase2/**/*.log
+            build/phase2/**/metrics.json
+            build/phase2/macro-reg/floorplan.odb
+            build/phase2/macro-reg/floorplan.def
+            build/macro/floorplan.odb
+            build/tb/**/dma-overlap.vcd
+            build/tb/**/dma-*.csv
+            build/firmware/dma_*/boot_rom.v
+            build/firmware/dma_*/bench_symbols.vh
+            build/phase3/**/*.log
+            build/phase3/**/metrics.json
+            build/phase3/**/comparison.json

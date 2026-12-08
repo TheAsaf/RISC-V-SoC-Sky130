@@ -7,14 +7,15 @@ VARIANT_DIR := $(BUILD_DIR)/$(MEM)
 PDK_ROOT ?= $(HOME)/.ciel
 VERILATOR ?= verilator
 RTL_DIR := ../rtl
-ROM := ../build/firmware/boot_rom.v
+ROM ?= ../build/firmware/boot_rom.v
 IVERILOG ?= iverilog
 VVP ?= vvp
 FLAGS := -g2012 -Wall -Wno-timescale
 UART_RTL := $(addprefix $(RTL_DIR)/,uart_tx.v uart_rx.v sync_fifo.v uart_top.v)
 BUS_RTL := $(wildcard $(RTL_DIR)/bus/*.v)
 MEM_RTL := $(wildcard $(RTL_DIR)/mem/*.v)
-SOC_RTL := $(UART_RTL) $(BUS_RTL) $(MEM_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_top.v) $(ROM)
+DMA_RTL := $(wildcard $(RTL_DIR)/dma/*.v)
+SOC_RTL := $(UART_RTL) $(BUS_RTL) $(MEM_RTL) $(DMA_RTL) $(addprefix $(RTL_DIR)/,picorv32.v soc_top.v) $(ROM)
 UART_PHASE1_ADAPTER := $(BUILD_DIR)/baseline/soc_bus.v
 PHASE1 := c97df1aa7eba951561e8ee65d8c76b9400f252b2
 MODEL := $(PDK_ROOT)/sky130A/libs.ref/sky130_sram_macros/verilog/sky130_sram_1kbyte_1rw1r_32x256_8.v
@@ -38,7 +39,7 @@ BOOT_RANDOM := +sram-seed=136130
 endif
 BASELINE := 7de97c73699fdbdb86e2729457f9f2758f9071a9
 
-.PHONY: all sim soc unit unit-uart unit-bus unit-sram cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
+.PHONY: unit-dma dma-all-modes dma-bench all sim soc unit unit-uart unit-bus unit-sram cold-boot-uart uart-irq-context baseline-collisions wave soc_wave clean
 all: sim soc
 
 sim: $(BUILD_DIR)/uart_sim
@@ -52,6 +53,13 @@ unit: unit-uart
 unit-uart: $(BUILD_DIR)/uart_collision_tb $(BUILD_DIR)/uart_mmio_tb
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_collision_tb 2>&1 | tee uart_collision.log
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./uart_mmio_tb 2>&1 | tee uart_mmio.log
+
+unit-dma: $(BUILD_DIR)/dma_tb
+	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./dma_tb 2>&1 | tee dma_unit.log
+
+$(BUILD_DIR)/dma_tb: unit/dma_tb.v $(DMA_RTL) $(BUS_RTL) $(UART_RTL)
+	mkdir -p "$(BUILD_DIR)"
+	$(IVERILOG) $(FLAGS) -s dma_tb -o "$@" $^
 
 unit-bus: $(BUILD_DIR)/ahbl_apb_tb
 	@$(PIPEFAIL) cd "$(BUILD_DIR)" && "$(VVP)" ./ahbl_apb_tb 2>&1 | tee ahbl_apb.log
@@ -93,13 +101,16 @@ $(BUILD_DIR)/ahbl_apb_tb: unit/ahbl_apb_tb.v $(BUS_RTL) $(MEM_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s ahbl_apb_tb -o "$@" $^
 
+VFLAGS := --binary --timing -CFLAGS -std=c++20 --timescale 1ns/1ps --x-initial unique -Wno-fatal -DTEST_MEM_IMPL=$(IMPL)
 ifeq ($(IMPL),2)
-VFLAGS := --binary --timing -CFLAGS -std=c++20 --timescale 1ns/1ps --x-initial unique -Wno-fatal -DTEST_MEM_IMPL=2 -DSRAM_MACRO_SIM
+VFLAGS += -DSRAM_MACRO_SIM
+endif
 
 ifneq ($(strip $(SIM_CXX)),)
 VFLAGS += --compiler gcc -MAKEFLAGS 'CXX=$(SIM_CXX) LINK=$(SIM_CXX) CFG_CXXFLAGS_NO_UNUSED= CFG_CXXFLAGS_WEXTRA='
 endif
 
+ifeq ($(IMPL),2)
 $(VARIANT_DIR)/sram_tb: unit/sram_tb.v $(RTL_DIR)/bus/ahbl_lanes.v $(MEM_RTL) $(MODEL)
 	mkdir -p "$(VARIANT_DIR)"
 	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --top-module sram_tb --Mdir "$(abspath $(VARIANT_DIR))/sram_obj" $^ 2>&1 | tee "$(VARIANT_DIR)/sram_compile.log"
@@ -122,6 +133,35 @@ endif
 $(BUILD_DIR)/uart_collision_tb: unit/uart_collision_tb.v $(UART_RTL)
 	mkdir -p "$(BUILD_DIR)"
 	$(IVERILOG) $(FLAGS) -s uart_collision_tb -o "$@" $^
+
+SMOKE_DIR := $(VARIANT_DIR)/dma-smoke
+BENCH_DIR := $(VARIANT_DIR)/dma-bench
+BENCH_SYMBOLS := ../build/firmware/dma_bench/bench_symbols.vh
+ifeq ($(IMPL),2)
+DMA_MODEL := $(MODEL)
+SMOKE_RUN := ./obj/Vdma_soc_tb
+$(SMOKE_DIR)/dma_soc_tb: e2e/dma_soc_tb.v $(SOC_RTL) $(DMA_MODEL)
+	mkdir -p "$(SMOKE_DIR)"
+	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) --trace --top-module dma_soc_tb --Mdir "$(abspath $(SMOKE_DIR))/obj" $^ 2>&1 | tee "$(SMOKE_DIR)/compile.log"
+	touch "$@"
+else
+SMOKE_RUN := "$(VVP)" ./dma_soc_tb
+$(SMOKE_DIR)/dma_soc_tb: e2e/dma_soc_tb.v $(SOC_RTL)
+	mkdir -p "$(SMOKE_DIR)"
+	$(IVERILOG) $(FLAGS) -DTEST_MEM_IMPL=$(IMPL) -s dma_soc_tb -o "$@" $^
+endif
+
+dma-all-modes: $(SMOKE_DIR)/dma_soc_tb
+	@$(PIPEFAIL) cd "$(SMOKE_DIR)" && $(SMOKE_RUN) 2>&1 | tee dma-smoke.log
+
+$(BENCH_DIR)/dma_soc_tb: e2e/dma_soc_tb.v bench/dma_counters.v $(SOC_RTL) $(DMA_MODEL) $(BENCH_SYMBOLS)
+	mkdir -p "$(BENCH_DIR)"
+	@$(PIPEFAIL) "$(VERILATOR)" $(VFLAGS) +incdir+$(dir $(BENCH_SYMBOLS)) -DDMA_BENCH --top-module dma_soc_tb --Mdir "$(abspath $(BENCH_DIR))/obj" $(filter %.v,$^) 2>&1 | tee "$(BENCH_DIR)/compile.log"
+	touch "$@"
+
+dma-bench: $(BENCH_DIR)/dma_soc_tb
+	@$(PIPEFAIL) cd "$(BENCH_DIR)" && ./obj/Vdma_soc_tb 2>&1 | tee dma-bench.log
+	python3 ../scripts/collect_bench.py "$(BENCH_DIR)"
 
 $(UART_PHASE1_ADAPTER):
 	mkdir -p "$(BUILD_DIR)/baseline"

@@ -15,7 +15,7 @@
 //
 //   Interrupt topology:
 //     uart_top.irq → picorv32.irq[3]
-//     irq[4] is reserved and tied low with all other unused inputs
+//     dma_regs.irq  → picorv32.irq[4]
 //
 // Parameters:
 //   CLKS_PER_BIT — Baud divisor passed to uart_top.
@@ -30,7 +30,8 @@
 
 module soc_top #(
     parameter CLKS_PER_BIT = 434,   // 50 MHz / 115200 baud
-    parameter MEM_IMPL = 0
+    parameter MEM_IMPL = 0,
+    parameter ENABLE_DMA = 1
 ) (
     input  wire clk,
     input  wire rst_n,      // asynchronous active-low reset (from pad)
@@ -64,16 +65,15 @@ module soc_top #(
     // PicoRV32 memory interface wires
     // =========================================================================
     wire        mem_valid;
-    wire        mem_ready;
+    wire        mem_ready, mem_instr;
     wire [31:0] mem_addr;
     wire [31:0] mem_wdata;
     wire [ 3:0] mem_wstrb;
     wire [31:0] mem_rdata;
 
-    // External level interrupts. Slot 4 is reserved for DMA.
-    wire uart_irq;
-    wire [31:0] cpu_irq = {27'b0, 1'b0, uart_irq, 3'b0};
-    assign irq_out = uart_irq;
+    wire uart_irq, dma_irq;
+    wire [31:0] cpu_irq = {27'b0, dma_irq, uart_irq, 3'b0};
+    assign irq_out = uart_irq || dma_irq;
 
     picorv32 #(
         .ENABLE_MUL(0), .ENABLE_DIV(0), .COMPRESSED_ISA(0),
@@ -98,7 +98,7 @@ module soc_top #(
 
         // Unused outputs (trap, mem_instr, look-ahead interface, pcpi)
         .trap       (),
-        .mem_instr  (),
+        .mem_instr  (mem_instr),
         .mem_la_read  (),
         .mem_la_write (),
         .mem_la_addr  (),
@@ -132,19 +132,70 @@ module soc_top #(
         .hwrite(cpu_hwrite), .hready(hready[0]), .hresp(hresp[0]), .hrdata(hrdata[31:0])
     );
 
-    // Port 1 belongs to the future DMA. The unit test drives it directly.
-    soc_interconnect #(.MEM_IMPL(MEM_IMPL)) u_bus (
-        .clk(clk), .rst_n(rst_n_sync), .haddr({32'b0, cpu_haddr}),
-        .hwdata({32'b0, cpu_hwdata}), .hsize({3'b0, cpu_hsize}), .hburst(6'b0),
-        .htrans({2'b0, cpu_htrans}), .hwrite({1'b0, cpu_hwrite}),
+    wire [31:0] dma_haddr, dma_hwdata;
+    wire [2:0] dma_hsize;
+    wire [1:0] dma_htrans;
+    wire dma_hwrite, own_rx, own_tx, rx_ready, tx_valid, rx_valid, tx_ready, tx_idle;
+    wire [7:0] rx_data, tx_data;
+    wire dma_sel = ENABLE_DMA != 0 && paddr[31:12] == 20'h20001;
+    wire uart_ready, uart_error, dma_ready, dma_error;
+    wire [31:0] uart_rdata, dma_rdata;
+    assign pready = dma_sel ? dma_ready : uart_ready;
+    assign pslverr = dma_sel ? dma_error : uart_error;
+    assign prdata = dma_sel ? dma_rdata : uart_rdata;
+
+    soc_interconnect #(.MEM_IMPL(MEM_IMPL), .ENABLE_DMA(ENABLE_DMA)) u_bus (
+        .clk(clk), .rst_n(rst_n_sync), .haddr({dma_haddr, cpu_haddr}),
+        .hwdata({dma_hwdata, cpu_hwdata}), .hsize({dma_hsize, cpu_hsize}), .hburst(6'b0),
+        .htrans({dma_htrans, cpu_htrans}), .hwrite({dma_hwrite, cpu_hwrite}),
         .hrdata(hrdata), .hready(hready), .hresp(hresp),
         .paddr(paddr), .pwdata(pwdata), .psel(psel), .penable(penable), .pwrite(pwrite),
         .pstrb(pstrb), .pready(pready), .pslverr(pslverr), .prdata(prdata)
     );
 
-    uart_apb #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_apb (
-        .clk(clk), .rst_n(rst_n_sync), .paddr(paddr), .pwdata(pwdata), .psel(psel),
-        .penable(penable), .pwrite(pwrite), .pstrb(pstrb), .pready(pready), .pslverr(pslverr),
-        .prdata(prdata), .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(uart_irq)
+    uart_apb #(.CLKS_PER_BIT(CLKS_PER_BIT), .ENABLE_DMA(ENABLE_DMA)) u_apb (
+        .clk(clk), .rst_n(rst_n_sync), .paddr(paddr), .pwdata(pwdata), .psel(psel && !dma_sel),
+        .penable(penable), .pwrite(pwrite), .pstrb(pstrb), .pready(uart_ready), .pslverr(uart_error),
+        .prdata(uart_rdata), .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(uart_irq),
+        .own_rx(own_rx), .own_tx(own_tx), .dma_rx_ready(rx_ready), .dma_tx_valid(tx_valid),
+        .dma_tx_data(tx_data), .dma_rx_valid(rx_valid), .dma_tx_ready(tx_ready),
+        .dma_rx_data(rx_data), .tx_idle(tx_idle)
     );
+
+    generate if (ENABLE_DMA != 0) begin : g_dma
+        wire [31:0] src, dst, length, bytes_done, fault, addr, data, rdata;
+        wire [15:0] timeout_cycles;
+        wire [7:0] ctrl;
+        wire [3:0] fault_code;
+        wire [2:0] size;
+        wire start, busy, finished, failed, request, write_access, accept, response, error;
+        dma_regs u_regs (
+            .clk(clk), .rst_n(rst_n_sync), .access(rst_n_sync && psel && penable && dma_sel),
+            .pwrite(pwrite), .paddr(paddr[11:0]), .pwdata(pwdata), .pstrb(pstrb),
+            .pready(dma_ready), .pslverr(dma_error), .prdata(dma_rdata),
+            .src_addr(src), .dst_addr(dst), .length(length), .timeout_cycles(timeout_cycles),
+            .start(start), .start_ctrl(ctrl), .busy(busy), .finished(finished), .failed(failed),
+            .fault_code(fault_code), .bytes_done(bytes_done), .fault_addr(fault), .irq(dma_irq)
+        );
+        dma_engine u_engine (
+            .clk(clk), .rst_n(rst_n_sync), .start(start), .ctrl(ctrl), .src_addr(src), .dst_addr(dst),
+            .length(length), .timeout_cycles(timeout_cycles), .busy(busy), .finished(finished),
+            .failed(failed), .bytes_done(bytes_done), .fault_addr(fault), .fault_code(fault_code),
+            .request(request), .write_access(write_access), .addr(addr), .wdata(data), .size(size),
+            .accept(accept), .response(response), .error(error), .rdata(rdata),
+            .uart_online(rst_n_sync), .rx_valid(rx_valid), .tx_ready(tx_ready), .rx_data(rx_data),
+            .rx_ready(rx_ready), .tx_valid(tx_valid), .tx_data(tx_data), .own_rx(own_rx), .own_tx(own_tx)
+        );
+        dma_ahbl_master u_master (
+            .clk(clk), .rst_n(rst_n_sync), .request(request), .write_access(write_access),
+            .addr(addr), .data(data), .size(size), .accept(accept), .response(response),
+            .error(error), .rdata(rdata), .haddr(dma_haddr), .hwdata(dma_hwdata), .hsize(dma_hsize),
+            .htrans(dma_htrans), .hwrite(dma_hwrite), .hready(hready[1]), .hresp(hresp[1]),
+            .hrdata(hrdata[63:32])
+        );
+    end else begin : g_no_dma
+        assign {dma_irq, dma_ready, dma_error, dma_rdata} = 0;
+        assign {dma_haddr, dma_hwdata, dma_hsize, dma_htrans, dma_hwrite} = 0;
+        assign {own_rx, own_tx, rx_ready, tx_valid, tx_data} = 0;
+    end endgenerate
 endmodule

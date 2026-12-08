@@ -1,7 +1,8 @@
 // Byte-register UART with accepted bus requests and independent TX/RX FIFOs.
 module uart_top #(
     parameter CLKS_PER_BIT = 868,
-    parameter FIFO_DEPTH = 8
+    parameter FIFO_DEPTH = 8,
+    parameter DMA_STREAMS = 0
 ) (
     input  wire       clk,
     input  wire       rst_n,
@@ -13,7 +14,13 @@ module uart_top #(
     output wire       ready,
     input  wire       uart_rx,
     output wire       uart_tx,
-    output wire       irq
+    output wire       irq,
+    input  wire       dma_rx_owned, dma_tx_owned,
+    input  wire       dma_rx_ready, dma_tx_valid,
+    input  wire [7:0] dma_tx_data,
+    output wire       dma_rx_valid, dma_tx_ready,
+    output wire [7:0] dma_rx_data,
+    output wire       tx_idle
 );
     localparam [2:0] REG_TX_DATA = 0, REG_RX_DATA = 1, REG_STATUS = 2, REG_CTRL = 3;
 
@@ -25,9 +32,14 @@ module uart_top #(
     wire tx_take = rst_n && !fifo_empty && !tx_busy;
     assign ready = rst_n && (!tx_request || !fifo_full || tx_take);
     wire accept = (wen || ren) && ready;
+    wire streaming_tx = DMA_STREAMS != 0 && dma_tx_owned;
+    wire streaming_rx = DMA_STREAMS != 0 && dma_rx_owned;
+    assign dma_tx_ready = streaming_tx && rst_n && (!fifo_full || tx_take);
+    assign tx_idle = fifo_empty && !tx_busy;
 
     sync_fifo #(.DATA_WIDTH(8), .DEPTH(FIFO_DEPTH)) u_tx_fifo (
-        .clk(clk), .rst_n(rst_n), .wr_en(accept && tx_request), .wr_data(wdata),
+        .clk(clk), .rst_n(rst_n), .wr_en(streaming_tx ? (dma_tx_valid && dma_tx_ready) : (accept && tx_request)),
+        .wr_data(streaming_tx ? dma_tx_data : wdata),
         .rd_en(tx_take), .rd_data(tx_data), .full(fifo_full), .empty(fifo_empty), .count()
     );
 
@@ -40,7 +52,10 @@ module uart_top #(
     wire [7:0] rx_data_w, rx_head;
     wire rx_valid_w, frame_err_w, parity_err_w;
     wire rx_full, rx_empty;
-    wire rx_pop = accept && ren && addr == REG_RX_DATA && !rx_empty;
+    assign dma_rx_valid = streaming_rx && rst_n && !rx_empty;
+    assign dma_rx_data = rx_head;
+    wire rx_pop = streaming_rx ? (dma_rx_valid && dma_rx_ready) :
+                                  (accept && ren && addr == REG_RX_DATA && !rx_empty);
     wire rx_overrun = rx_valid_w && rx_full && !rx_pop;
     wire [2:0] accepted_clear_mask = accept && wen && addr == REG_STATUS ? wdata[6:4] : 3'b0;
     wire [2:0] new_events = {rx_overrun, parity_err_w, frame_err_w};
@@ -76,5 +91,5 @@ module uart_top #(
         endcase
     end
 
-    assign irq = irq_en && !rx_empty;
+    assign irq = irq_en && !rx_empty && !streaming_rx;
 endmodule

@@ -12,16 +12,19 @@ from preflight import ROOT, linux_preflight, macro_views, required_file, tool
 from run_openlane import run_logged, sc_view, SC
 
 
-def synthesize(config, variant, build, macro_name, views):
-    rtl = [required_file((ROOT / "openlane/soc" / name.removeprefix("dir::")).resolve())
+def synthesize(config, variant, build, macro_name, views, *, dma=None, rom=None):
+    rtl = [(ROOT / "openlane/soc" / name.removeprefix("dir::")).resolve()
            for name in config["VERILOG_FILES"]]
+    baseline_rom = ROOT / "build/firmware/boot_rom.v"
+    rtl = [required_file(rom if rom is not None and path == baseline_rom else path) for path in rtl]
+    dma_param = "" if dma is None else f" -chparam ENABLE_DMA {dma}"
     liberty = sc_view("lib", f"{SC}__tt_025C_1v80.lib")
     commands = [f'read_liberty -lib "{liberty}"']
     if views:
         commands.append(f'read_liberty -lib "{views["liberty_tt"]}"')
     commands.extend([
         "read_verilog " + " ".join(f'"{path}"' for path in rtl),
-        f"hierarchy -check -top soc_top -chparam MEM_IMPL {variant['mem_impl']}",
+        f"hierarchy -check -top soc_top -chparam MEM_IMPL {variant['mem_impl']}{dma_param}",
         "synth -top soc_top -flatten -noabc",
         f'dfflibmap -liberty "{liberty}"',
         f'abc -liberty "{liberty}"',

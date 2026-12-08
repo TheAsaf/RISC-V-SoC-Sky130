@@ -1,6 +1,6 @@
 // Isolated AHB-Lite ports. Each port captures one address; each target
 // independently arbitrates the queued addresses and owns a data phase.
-module ahbl_fabric (
+module ahbl_fabric #(parameter ENABLE_DMA = 0) (
     input wire clk, rst_n,
     input wire [63:0] haddr, hwdata,
     input wire [5:0] hsize, hburst,
@@ -15,7 +15,7 @@ module ahbl_fabric (
     input wire [127:0] t_rdata,
     input wire [3:0] t_ready, t_error
 );
-    localparam [1:0] ROM = 0, SRAM = 1, UART = 2, DEFAULT = 3;
+    localparam [1:0] ROM = 0, SRAM = 1, APB = 2, DEFAULT = 3;
     reg [1:0] pending, granted, error_final;
     reg [31:0] address [0:1];
     reg [2:0] size [0:1];
@@ -30,10 +30,11 @@ module ahbl_fabric (
         begin
             if (!wr && addr[31:13] == 0)
                 decode = ROM;
-            else if (addr[31:10] == (32'h0001_0000 >> 10))
+            else if (addr[31:10] == 22'h40)
                 decode = SRAM;
-            else if (addr[31:4] == (32'h2000_0000 >> 4))
-                decode = UART;
+            else if (addr[31:4] == 28'h2000000 ||
+                     (ENABLE_DMA != 0 && addr[31:12] == 20'h20001))
+                decode = APB;
             else
                 decode = DEFAULT;
         end

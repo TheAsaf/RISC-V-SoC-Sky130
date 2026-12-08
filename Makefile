@@ -11,7 +11,7 @@ MEM ?= ff-comb
 PDK_ROOT ?= $(HOME)/.ciel
 export PDK_ROOT YOSYS
 
-.PHONY: preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
+.PHONY: bench dma-area preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
 
 preflight:
 	$(PYTHON) scripts/preflight.py "$(PROFILE)"
@@ -36,16 +36,29 @@ macro-floorplan:
 	$(PYTHON) scripts/run_openlane.py macro-floorplan legacy-ff
 
 firmware:
-	@test "$(APP)" = uart_smoke || { echo 'Supported APP is uart_smoke' >&2; exit 1; }
-	$(MAKE) -C firmware all
+	$(MAKE) -C firmware all APP=$(APP)
 
 unit:
-	@case "$(SUITE)" in uart|bus|sram) ;; *) echo 'Supported SUITE is uart, bus or sram' >&2; exit 1;; esac
+	@case "$(SUITE)" in uart|bus|sram|dma) ;; *) echo 'Supported SUITE is uart, bus, sram or dma' >&2; exit 1;; esac
 	$(MAKE) -C tb unit-$(SUITE) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)"
 
-e2e: firmware
-	@case "$(TEST)" in cold-boot-uart|uart-irq-context) ;; *) echo 'Unknown E2E test' >&2; exit 1;; esac
-	$(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)"
+e2e:
+	@case "$(TEST)" in \
+	  cold-boot-uart|uart-irq-context) $(MAKE) firmware APP=uart_smoke && \
+	    $(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ;; \
+	  dma-all-modes) $(MAKE) firmware APP=dma_smoke && \
+	    $(MAKE) -C tb $(TEST) MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ROM=../build/firmware/dma_smoke/boot_rom.v ;; \
+	  *) echo 'Unknown E2E test' >&2; exit 1 ;; \
+	esac
+
+bench:
+	@test "$(SUITE)" = dma
+	$(MAKE) firmware APP=dma_bench
+	$(MAKE) -C tb dma-bench MEM=$(MEM) PDK_ROOT="$(PDK_ROOT)" ROM=../build/firmware/dma_bench/boot_rom.v
+
+dma-area:
+	$(MAKE) firmware APP=dma_bench
+	$(PYTHON) scripts/dma_area.py "$(MEM)"
 
 baseline-collisions:
 	$(MAKE) -C tb baseline-collisions

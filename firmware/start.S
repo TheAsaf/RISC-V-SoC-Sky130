@@ -53,6 +53,14 @@ irq_entry:
     caller_registers sw
     .word 0x0000850b        /* getq a0, q1: pending interrupt bitmap */
     call irq_handler
+#ifdef DMA_BENCH
+    /* The benchmark enables only DMA IRQ in its background function.
+       Resume at its return path after servicing that IRQ. */
+    li t0, -1
+    .word 0x0602800b        /* maskirq zero, t0 */
+    la t0, bench_resume
+    .word 0x0202800b        /* setq q0, t0 */
+#endif
     caller_registers lw
     addi sp, sp, 64
     .word 0x0400000b        /* retirq: return PC from q0 */
@@ -125,3 +133,39 @@ probe_context:
     lw tp, 24(sp)
     addi sp, sp, 32
     ret
+
+    .global enable_dma_irq
+enable_dma_irq:
+    li t0, -17
+    .word 0x0602800b        /* maskirq zero, t0: enable external IRQ 4 */
+    ret
+
+#ifdef DMA_BENCH
+    .global bench_background, bench_resume, bench_cpu_work, bench_cpu_work_end
+bench_background:
+    li a1, 0
+    li a2, 0
+    la a3, background_memory
+    li t0, -17
+    .word 0x0602800b
+    beqz a0, 2f
+1:  lw a2, 0(a3)
+    addi a2, a2, 1
+    sw a2, 0(a3)
+    addi a1, a1, 1
+    j 1b
+2:  addi a2, a2, 1
+    addi a1, a1, 1
+    j 2b
+bench_resume:
+    mv a0, a1
+    ret
+
+bench_cpu_work:
+    la a3, background_memory
+    lw a2, 0(a3)
+    addi a2, a2, 1
+    sw a2, 0(a3)
+    ret
+bench_cpu_work_end:
+#endif

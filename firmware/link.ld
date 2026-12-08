@@ -32,11 +32,12 @@ SECTIONS {
 
     __stack_top = ORIGIN(SRAM) + LENGTH(SRAM);
     __stack_bottom = __stack_top - 256;
+    __trace_addr = __stack_bottom - 4;
 
     ASSERT(_reset_vector == ORIGIN(ROM), "reset vector moved")
     ASSERT(_irq_entry == ORIGIN(ROM) + 0x10, "IRQ vector moved")
     ASSERT(__data_load + SIZEOF(.data) <= ORIGIN(ROM) + LENGTH(ROM), "boot ROM overflow")
-    ASSERT(__data_start >= ORIGIN(SRAM) && __bss_end <= __stack_bottom, "data/BSS overlap the stack")
+    ASSERT(__data_start >= ORIGIN(SRAM) && __bss_end <= __trace_addr, "data/BSS overlap the stack")
     ASSERT((__stack_top & 15) == 0, "stack is not 16-byte aligned")
 
     /DISCARD/ : { *(.comment .riscv.attributes .eh_frame .note.*) }

@@ -1,5 +1,6 @@
 module uart_apb #(
-    parameter CLKS_PER_BIT = 434
+    parameter CLKS_PER_BIT = 434,
+    parameter ENABLE_DMA = 0
 ) (
     input wire clk, rst_n,
     input wire [31:0] paddr, pwdata,
@@ -8,21 +9,35 @@ module uart_apb #(
     output wire pready, pslverr,
     output wire [31:0] prdata,
     input wire uart_rx,
-    output wire uart_tx, irq
+    output wire uart_tx, irq,
+    input wire own_rx, own_tx, dma_rx_ready, dma_tx_valid,
+    input wire [7:0] dma_tx_data,
+    output wire dma_rx_valid, dma_tx_ready, tx_idle,
+    output wire [7:0] dma_rx_data
 );
     wire access = psel && penable && rst_n;
     wire selected = paddr[31:4] == 28'h2000000;
-    wire wen = access && selected && pwrite && pstrb[0];
-    wire ren = access && selected && !pwrite;
+    wire conflict;
+    generate if (ENABLE_DMA != 0) begin : g_dma
+        dma_uart_mux u_mux (.own_rx(own_rx), .own_tx(own_tx), .pwrite(pwrite),
+                           .reg_index(paddr[3:2]), .conflict(conflict));
+    end else begin : g_cpu
+        assign conflict = 0;
+    end endgenerate
+    wire wen = access && selected && !conflict && pwrite && pstrb[0];
+    wire ren = access && selected && !conflict && !pwrite;
     wire [7:0] byte_data;
     wire uart_ready;
     assign pready = access && (!(wen || ren) || uart_ready);
-    assign pslverr = pready && !selected;
+    assign pslverr = pready && (!selected || conflict);
     assign prdata = {24'b0, byte_data};
 
-    uart_top #(.CLKS_PER_BIT(CLKS_PER_BIT), .FIFO_DEPTH(8)) u_uart (
+    uart_top #(.CLKS_PER_BIT(CLKS_PER_BIT), .FIFO_DEPTH(8), .DMA_STREAMS(ENABLE_DMA)) u_uart (
         .clk(clk), .rst_n(rst_n), .addr({1'b0, paddr[3:2]}),
         .wdata(pwdata[7:0]), .rdata(byte_data), .wen(wen), .ren(ren), .ready(uart_ready),
-        .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(irq)
+        .uart_rx(uart_rx), .uart_tx(uart_tx), .irq(irq), .tx_idle(tx_idle),
+        .dma_rx_owned(own_rx), .dma_tx_owned(own_tx), .dma_rx_ready(dma_rx_ready),
+        .dma_tx_valid(dma_tx_valid), .dma_tx_data(dma_tx_data), .dma_rx_valid(dma_rx_valid),
+        .dma_tx_ready(dma_tx_ready), .dma_rx_data(dma_rx_data)
     );
 endmodule

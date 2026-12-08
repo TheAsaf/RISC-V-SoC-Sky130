@@ -1,5 +1,6 @@
 module soc_interconnect #(
-    parameter MEM_IMPL = 0
+    parameter MEM_IMPL = 0,
+    parameter ENABLE_DMA = 0
 ) (
     input wire clk, rst_n,
     input wire [63:0] haddr, hwdata,
@@ -17,7 +18,7 @@ module soc_interconnect #(
     wire [3:0] valid, write_access, ready, error;
     wire [127:0] addr, wdata, rdata;
     wire [11:0] size;
-    ahbl_fabric u_fabric (
+    ahbl_fabric #(.ENABLE_DMA(ENABLE_DMA)) u_fabric (
         .clk(clk), .rst_n(rst_n), .haddr(haddr), .hwdata(hwdata), .hsize(hsize),
         .hburst(hburst), .htrans(htrans), .hwrite(hwrite), .hrdata(hrdata),
         .hready(hready), .hresp(hresp), .t_valid(valid), .t_write(write_access),
