@@ -29,7 +29,7 @@ def synthesize(config, variant, build, macro_name, views):
         f"hilomap -singleton -hicell {SC}__conb_1 HI -locell {SC}__conb_1 LO",
         "clean",
         "check -assert",
-        f'tee -o "{build / "stats.json"}" stat -json -liberty "{liberty}"',
+        f'tee -o {build.relative_to(ROOT)}/stats.json stat -json -liberty "{liberty}"',
         f'write_json "{build / "mapped.json"}"',
         f'write_verilog -noattr "{build / "soc_top.v"}"',
     ])

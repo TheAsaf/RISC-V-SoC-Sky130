@@ -95,6 +95,7 @@ jobs:
 
           run_check preflight make preflight PROFILE=physical-linux || exit $?
           run_check firmware make firmware APP=uart_smoke || exit $?
+          export SIM_CXX=/usr/bin/g++
           failed=0
           run_check baseline-collisions make baseline-collisions || failed=1
           run_check phase1-uart make unit SUITE=uart || failed=1

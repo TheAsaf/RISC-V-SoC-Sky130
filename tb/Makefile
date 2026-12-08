@@ -94,7 +94,11 @@ $(BUILD_DIR)/ahbl_apb_tb: unit/ahbl_apb_tb.v $(BUS_RTL) $(MEM_RTL)
 	$(IVERILOG) $(FLAGS) -s ahbl_apb_tb -o "$@" $^
 
 ifeq ($(IMPL),2)
-VFLAGS := --binary --timing --timescale 1ns/1ps --x-initial unique -Wno-fatal -DTEST_MEM_IMPL=2 -DSRAM_MACRO_SIM
+VFLAGS := --binary --timing -CFLAGS -std=c++20 --timescale 1ns/1ps --x-initial unique -Wno-fatal -DTEST_MEM_IMPL=2 -DSRAM_MACRO_SIM
+
+ifneq ($(strip $(SIM_CXX)),)
+VFLAGS += --compiler gcc -MAKEFLAGS 'CXX=$(SIM_CXX) LINK=$(SIM_CXX) CFG_CXXFLAGS_NO_UNUSED= CFG_CXXFLAGS_WEXTRA='
+endif
 
 $(VARIANT_DIR)/sram_tb: unit/sram_tb.v $(RTL_DIR)/bus/ahbl_lanes.v $(MEM_RTL) $(MODEL)
 	mkdir -p "$(VARIANT_DIR)"
