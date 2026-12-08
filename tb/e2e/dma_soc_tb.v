@@ -20,7 +20,7 @@ module dma_soc_tb;
     wire serial_tx, irq;
     always #(CLOCK_NS/2) clk = !clk;
     soc_top #(.MEM_IMPL(MEM_IMPL), .CLKS_PER_BIT(BIT_CYCLES)) dut (
-        .clk(clk), .rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
+        .clk(clk), .rst_n(rst_n), .uart_clk(clk), .uart_rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
     );
 
     wire dma_busy = dut.g_dma.busy;
@@ -182,7 +182,8 @@ module dma_soc_tb;
             cpu_irq_previous=0;
             repeat (6) @(negedge clk);
             rst_n=1; init_counts=0;
-            repeat (20) @(negedge clk);
+            wait (dut.u_apb.u_uart.rx_armed_sys);
+            repeat (2) @(negedge clk);
             fork
                 send_byte(test_case[7:0]);
                 begin

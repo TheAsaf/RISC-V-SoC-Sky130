@@ -74,9 +74,9 @@ module dma_tb;
     reg [31:0] uart_addr=0;
     wire uart_pready, uart_error;
     uart_apb #(.CLKS_PER_BIT(16), .ENABLE_DMA(1)) uart_check (
-        .clk(clk), .rst_n(rst_n), .paddr(uart_addr), .pwdata(32'b0),
+        .clk(clk), .rst_n(rst_n), .uart_clk(clk), .uart_rst_n(rst_n), .paddr(uart_addr), .pwdata(32'b0),
         .psel(uart_access), .penable(uart_access), .pwrite(uart_write), .pstrb(4'b0001),
-        .pready(uart_pready), .pslverr(uart_error), .prdata(), .uart_rx(1'b1), .uart_tx(), .irq(),
+        .pready(uart_pready), .pslverr(uart_error), .prdata(), .uart_rx(1'b1), .uart_tx(), .irq(), .online(),
         .own_rx(own_rx), .own_tx(own_tx), .dma_rx_ready(1'b0), .dma_tx_valid(1'b0),
         .dma_tx_data(8'b0), .dma_rx_valid(), .dma_tx_ready(), .dma_rx_data(), .tx_idle()
     );
