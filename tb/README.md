@@ -142,7 +142,7 @@ make soc        # compile + run soc_top_tb.v
 make all        # both sim and soc
 make wave       # gtkwave uart_top_tb.vcd
 make soc_wave   # gtkwave soc_top_tb.vcd
-make clean      # rm uart_sim soc_sim *.vcd *_results.txt
+make clean      # remove simulation artifacts under ../build/tb/
 ```
 
 The Makefile uses `-g2012 -Wall -Wno-timescale` for both testbenches. The only expected warnings are from `picorv32.v` (sensitivity list warnings for the 32-word register file array — benign and from upstream).

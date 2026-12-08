@@ -12,7 +12,6 @@ This directory contains visual assets for the project and the Python scripts tha
 | `images/register_map.svg` | UART register definitions and bit layouts |
 | `images/uart_8n1_waveform.png` | Single byte TX/RX waveform — transmitting 0xA5 in 8N1 format |
 | `images/uart_fifo_burst.png` | FIFO burst waveform — 4 bytes transmitted back-to-back |
-| `images/gds_layout.png` | Physical chip layout viewed in KLayout (uart_tx module) |
 
 ---
 
@@ -78,16 +77,3 @@ uart_tx:     ──0x11──────────0x22───────�
 Without the FIFO, the CPU would have to wait 4340 cycles between each write.
 
 ---
-
-## Physical Layout
-
-The `gds_layout.png` image shows the `uart_tx` module after full place-and-route through OpenLane on sky130 HD standard cells. What you can see:
-
-- **Standard cells** — the small rectangular tiles are logic gates (AND, OR, flip-flops, buffers)
-- **Metal routing** — the horizontal and vertical lines are wires connecting the cells
-- **Clock tree** — the spine of clock buffers running through the design
-- **Power grid** — the wider horizontal stripes are VDD/VSS power rails
-
-The full `uart_top` (with UART RX, TX FIFO, and register interface) produces a proportionally larger layout — 145 cells across a 60×71 µm die area.
-
-For the SoC (PicoRV32 + SRAM + UART), the dominant visual feature would be the behavioral SRAM's DFF array — a large rectangular block of ~8192 flip-flops.

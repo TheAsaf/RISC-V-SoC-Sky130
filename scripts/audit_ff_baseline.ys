@@ -1,0 +1,6 @@
+read_verilog rtl/soc_sram.v
+hierarchy -check -top soc_sram
+proc
+memory_collect
+select -assert-count 1 t:$mem_v2
+write_json build/legacy-ff/memory.json

@@ -373,6 +373,8 @@ module uart_top_tb;
         else
             $display("  %0d ERROR(S) in %0d tests", errors, test_num);
         $display("========================================\n");
+        if (errors != 0)
+            $fatal(1, "Directed regression failed");
         $finish;
     end
 
@@ -381,9 +383,7 @@ module uart_top_tb;
     // ----------------------------------------------------------------
     initial begin
         #(BIT_PERIOD * 500);
-        $display("\nTIMEOUT: simulation exceeded maximum time");
-        errors = errors + 1;
-        $finish;
+        $fatal(1, "TIMEOUT: UART simulation exceeded maximum time");
     end
 
 endmodule

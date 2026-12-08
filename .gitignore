@@ -24,3 +24,7 @@ docs/_audit_vcd.py
 
 # Yosys intermediate dot files (regenerable via show_modules.ys / show_rtl_struct.ys)
 docs/images/*.dot
+
+# Phase 0 verification and physical-flow outputs
+/build/
+/openlane/soc/runs/
