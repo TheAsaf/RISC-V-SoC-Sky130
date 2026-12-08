@@ -63,7 +63,7 @@ module uart_top #(
     uart_rx #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_rx (
         .clk(clk), .rst_n(rst_n), .rx(uart_rx), .parity_en(parity_en),
         .parity_odd(parity_odd), .rx_data(rx_data_w), .rx_valid(rx_valid_w),
-        .frame_err(frame_err_w), .parity_err(parity_err_w)
+        .frame_err(frame_err_w), .parity_err(parity_err_w), .armed()
     );
 
     sync_fifo #(.DATA_WIDTH(8), .DEPTH(8)) u_rx_fifo (
