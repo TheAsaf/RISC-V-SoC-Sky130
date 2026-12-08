@@ -12,12 +12,13 @@ module dma_soc_tb;
 `else
     localparam BIT_CYCLES = 32;
 `endif
-    localparam BIT_NS = 10 * BIT_CYCLES;
+    localparam CLOCK_NS = 20;
+    localparam BIT_NS = CLOCK_NS * BIT_CYCLES;
     localparam [31:0] TRACE_ADDR = 32'h102fc;
 
     reg clk=0, rst_n=0, serial_rx=1;
     wire serial_tx, irq;
-    always #5 clk = !clk;
+    always #(CLOCK_NS/2) clk = !clk;
     soc_top #(.MEM_IMPL(MEM_IMPL), .CLKS_PER_BIT(BIT_CYCLES)) dut (
         .clk(clk), .rst_n(rst_n), .uart_rx(serial_rx), .uart_tx(serial_tx), .irq_out(irq)
     );
@@ -226,7 +227,7 @@ module dma_soc_tb;
         $display("PASS: 36 benchmark workloads, byte-accurate payloads and bounded arbitration");
         $finish;
     end
-    initial begin #200000000; $fatal(1,"DMA benchmark watchdog"); end
+    initial begin #400000000; $fatal(1,"DMA benchmark watchdog"); end
 `else
     initial begin
         $dumpfile("dma-overlap.vcd");

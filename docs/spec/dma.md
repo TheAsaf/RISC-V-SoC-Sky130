@@ -56,7 +56,7 @@ of the UART-online input.
 
 ## Benchmarks
 
-The matched runs use the same payloads and 50 MHz clock assumption, with
+The matched runs use the same payloads and 50 MHz simulation clock, with
 434 cycles per UART bit and 8N1. Cold reset, buffer initialization and the
 testbench's command byte are before the measured start. Quiet DMA runs execute
 register-only background work. Contended runs use a background SRAM
