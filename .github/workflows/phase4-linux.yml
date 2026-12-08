@@ -118,6 +118,7 @@ jobs:
             run_check "phase3-bench-$memory" make bench SUITE=dma MEM="$memory" || failed=1
             run_check "phase3-area-$memory" make dma-area MEM="$memory" || failed=1
           done
+          run_check phase4-cdc-route make cdc-check STAGE=route VARIANT=macro-reg || failed=1
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
@@ -153,3 +154,8 @@ jobs:
             build/phase4/**/*.log
             build/phase4/**/active.sdc
             build/phase4/**/metrics.json
+            build/phase4/**/cdc-summary.json
+            build/phase4/**/routed.odb
+            build/phase4/**/routed.v
+            build/phase4/**/routed.spef
+            build/phase4/**/drc.rpt

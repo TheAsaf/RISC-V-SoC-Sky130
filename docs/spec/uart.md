@@ -11,7 +11,7 @@ The four register offsets are byte addresses relative to `0x2000_0000`. Register
 
 | STATUS bit | Meaning |
 |---:|---|
-| 0 | TX busy |
+| 0 | TX queued or transmission outstanding in the SoC |
 | 1 | TX FIFO empty |
 | 2 | TX FIFO full |
 | 3 | RX ready, retained for compatibility |
@@ -20,8 +20,10 @@ The four register offsets are byte addresses relative to `0x2000_0000`. Register
 | 6 | Sticky RX overrun |
 | 7 | RX FIFO empty |
 
-A request has a side effect only on the edge that accepts it. TX and RX use eight entries each. A simultaneous pop and push returns the old head and admits the arrival, including at full occupancy. An empty read concurrent with arrival returns zero and leaves the new byte queued. Overrun drops the newest arrival and preserves the entire queue. Frames with a parity or stop error do not enter the FIFO. If both faults occur, both sticky bits set.
+APB data requests take effect once, on their acceptance edge. TX and RX use eight entries each. The SoC uses asynchronous FIFOs. A pop in the other domain frees space once its pointer is synchronized. An empty read returns zero and leaves later arrivals queued. Overrun drops the newest arrival and preserves the queue. Frames with a parity or stop error do not enter the FIFO. If both faults occur, both sticky bits set.
 
 The byte strobes, including those derived by PicoRV32 for byte and halfword stores, qualify writes. All stores excluding lane 0 acknowledge without a UART side effect. On reads, PicoRV32 presents a word-aligned address and extracts subwords internally. Firmware should access RX_DATA at its aligned offset, since a subword RX_DATA read within that word still requests a pop.
 
-TX captures parity settings when the serializer takes the byte. RX captures them when the synchronized line first presents a candidate start bit. A CTRL write on the same edge as either capture applies to subsequent frames. The IRQ is level-sensitive while enabled and RX is nonempty.
+TX captures parity settings when the serializer takes the byte. RX captures them when the synchronized line first presents a candidate start bit. The parity mailbox update on the same UART edge as a frame capture applies to subsequent frames. The IRQ is level-sensitive while enabled and RX is nonempty.
+
+[Clock crossing, reset and CTRL readiness bits](cdc-reset.md)
