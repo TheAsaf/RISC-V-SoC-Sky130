@@ -14,4 +14,11 @@ foreach {clock port} {clk irq_out uart_clk uart_tx} {
     set_output_delay -clock $clock -min 0.000 [get_ports $port]
     set_load 0.005 [get_ports $port]
 }
-source [file join [file dirname [info script]] cdc.sdc]
+set cdc_include [file join [file dirname [info script]] cdc.sdc]
+if {![file isfile $cdc_include] && [info exists ::env(DESIGN_DIR)]} {
+    set cdc_include [file join $::env(DESIGN_DIR) cdc.sdc]
+}
+if {![file isfile $cdc_include]} {
+    set cdc_include [file join [pwd] openlane soc cdc.sdc]
+}
+source $cdc_include
