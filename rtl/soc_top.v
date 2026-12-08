@@ -5,7 +5,7 @@
 //   Top-level integration of rv32_soc. Instantiates:
 //     - PicoRV32 (RV32I, ENABLE_IRQ=1)
 //     - two-initiator AHB-Lite fabric and APB UART bridge
-//     - soc_sram (1 KB behavioral SRAM)
+//     - 1 KiB SRAM (FF or Sky130 macro) and one-channel DMA
 //     - boot_rom (generated firmware image)
 //     - uart_top (TX/RX queues and UART MMIO)
 //
@@ -96,7 +96,7 @@ module soc_top #(
         // Interrupt
         .irq        (cpu_irq),
 
-        // Unused outputs (trap, mem_instr, look-ahead interface, pcpi)
+        // Debug and unused look-ahead / PCPI interface
         .trap       (),
         .mem_instr  (mem_instr),
         .mem_la_read  (),

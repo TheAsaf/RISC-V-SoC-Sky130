@@ -54,7 +54,10 @@ def collect(directory):
                 raise ValueError(f"inconsistent UART wire end for case {row['case']}")
             for metric in ("cpu_cycles", "elapsed_cycles", "background_work", "commit_cycles", "wire_cycles"):
                 record[f"{prefix}_{metric}"] = row[metric] if metric != "wire_cycles" or mode == 2 else ""
+            record[f"{prefix}_bytes_per_cycle"] = round(length / row["commit_cycles"], 8)
             record[f"{prefix}_bytes_per_s"] = round(length * row["clock_hz"] / row["commit_cycles"], 2)
+            record[f"{prefix}_wire_bytes_per_cycle"] = (
+                round(length / row["wire_cycles"], 8) if mode == 2 else "")
             record[f"{prefix}_wire_bytes_per_s"] = (
                 round(length * row["clock_hz"] / row["wire_cycles"], 2) if mode == 2 else "")
             case_fabric = {

@@ -69,12 +69,12 @@ int main(void)
     trace(TRACE_BEGIN, id);
     if (dma) {
         if (mode == 0)
-            dma_start((uintptr_t)bench_src, (uintptr_t)bench_dst, length,
+            dma_start((uintptr_t)&bench_src, (uintptr_t)&bench_dst, length,
                       DMA_COPY | DMA_INC_SRC | DMA_INC_DST);
         else if (mode == 1)
-            dma_start(UART_BASE + 4, (uintptr_t)bench_dst, length, DMA_RX | DMA_INC_DST);
+            dma_start(UART_BASE + 4, (uintptr_t)&bench_dst, length, DMA_RX | DMA_INC_DST);
         else
-            dma_start((uintptr_t)bench_src, UART_BASE, length, DMA_TX | DMA_INC_SRC);
+            dma_start((uintptr_t)&bench_src, UART_BASE, length, DMA_TX | DMA_INC_SRC);
         work = bench_background(load);
         if ((result & (DMA_BUSY | DMA_DONE | DMA_ERR | DMA_IRQ)) != (DMA_DONE | DMA_IRQ) ||
             received != length || irq_count != 1u)

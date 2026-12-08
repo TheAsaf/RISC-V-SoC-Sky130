@@ -1,6 +1,6 @@
-# Phase 2 bus transactions
+# Bus transactions
 
-The two AHB-Lite initiator ports have independent HREADY, HRESP and HRDATA channels. The SoC connects PicoRV32 to port 0 and holds port 1 idle. The bus test drives both ports, including port 1 as the future DMA requester. Each port buffers one address/control phase. Each decoded target arbitrates available addresses round-robin and retains ownership through its data phase. The initiator drives HWDATA during the following data phase and holds it while HREADY is low. An independent target can complete while another target is stalled.
+The two AHB-Lite initiator ports have independent HREADY, HRESP and HRDATA channels. The SoC connects PicoRV32 to port 0 and the DMA engine to port 1. The UART and DMA registers share the APB target. Each port buffers one address/control phase. Each decoded target arbitrates available addresses round-robin and retains ownership through its data phase. The initiator drives HWDATA during the following data phase and holds it while HREADY is low. An independent target can complete while another target is stalled.
 
 The fabric accepts aligned NONSEQ SINGLE byte, halfword and word transfers. Unmapped accesses, ROM writes, unsupported bursts or sizes, and misalignment go to the default error target. The port emits an ERROR first with HREADY low and then with HREADY high. Read data on ERROR is zero.
 

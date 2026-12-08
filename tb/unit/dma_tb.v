@@ -136,7 +136,28 @@ module dma_tb;
         end
     endtask
 
-    integer i, before_writes, before_reads, previous_pops;
+    reg fairness=0;
+    reg [1:0] eligible_prev=0, old_transfer=0;
+    wire [1:0] eligible=fabric.pending & ~fabric.granted;
+    integer p, losses [0:1], competing_requests=0;
+    always @(posedge clk) if (fairness) begin
+        for (p=0;p<2;p=p+1) if (eligible[p]) begin
+            if (!eligible_prev[p]) begin
+                losses[p]=0;
+                old_transfer[p]=t_valid[1];
+                if (eligible[1-p] || (t_valid[1] && fabric.owner[1] != (p != 0)))
+                    competing_requests=competing_requests+1;
+            end
+            if (t_valid[1] && t_ready[1]) begin
+                if (!old_transfer[p] && fabric.owner[1] != (p != 0)) losses[p]=losses[p]+1;
+                old_transfer[p]=0;
+                if (losses[p] > 1) $fatal(1,"port %0d exceeded the finite-response fairness bound",p);
+            end
+        end
+        eligible_prev=eligible;
+    end
+
+    integer i, before_writes, before_reads, previous_pops, before_cpu;
     initial begin
         for (i=0;i<256;i=i+1) mem[i]=32'habc00000+i;
         repeat (3) @(negedge clk); rst_n=1;
@@ -222,6 +243,19 @@ module dma_tb;
         uart_online=0;
         terminal(7,0,RX);
         uart_online=1;
+
+        before_cpu=cpu_completions;
+        before_reads=reads;
+        cpu_trans=2;
+        fairness=1;
+        launch(SRAM,SRAM+512,128,COPY);
+        terminal(0,128,0);
+        fairness=0;
+        cpu_trans=0;
+        if (cpu_completions <= before_cpu+32 || reads != before_reads+32 || competing_requests == 0)
+            $fatal(1,"sustained contention coverage missing");
+        $display("PASS: SRAM round-robin bound under sustained CPU and DMA requests (%0d contenders)",
+                 competing_requests);
 
         $display("PASS: stalled source/destination, busy START rejection, concurrency, fixed endpoints, UART ownership, partial prefix, timeout and reset");
         $finish;
