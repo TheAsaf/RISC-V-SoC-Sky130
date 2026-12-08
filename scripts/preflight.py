@@ -168,9 +168,9 @@ def linux_preflight():
     sources = required_file(sky130_root() / "SOURCES").read_text().splitlines()
     if f"open_pdks {lock['open_pdks_revision']}" not in sources:
         raise ValueError(f"wrong open_pdks revision in {sky130_root() / 'SOURCES'}")
-    version = subprocess.check_output([tool("openlane"), "--version"], text=True)
-    if not re.search(r"\b2\.3\.10\b", version):
-        raise ValueError("the OpenLane executable must be version 2.3.10 from the locked Linux environment")
+    version = subprocess.check_output([tool("openlane"), "--bare-version"], text=True).strip()
+    if version != "2.3.10":
+        raise ValueError(f"OpenLane version {version!r} differs from the locked version 2.3.10")
     print("PASS: Linux x86-64 OpenLane 2 tool preflight")
 
 
