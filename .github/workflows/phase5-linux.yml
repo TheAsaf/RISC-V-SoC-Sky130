@@ -1,8 +1,8 @@
-name: Phase 5 routed GLS
+name: Phase 5 global-routing checkpoint
 
 on:
   push:
-    branches: [phase-5/gls]
+    branches: [phase-5/congestion-probe]
 
 permissions:
   contents: read
@@ -97,14 +97,8 @@ jobs:
           run_check firmware make firmware APP=uart_smoke || exit $?
           export SIM_CXX=/usr/bin/g++
           failed=0
-          run_check gls-rtl make gls STAGE=rtl VARIANT=macro-reg || failed=1
-          run_check map-gls python3 -u scripts/phase5_route.py map gls_smoke || failed=1
-          run_check gls-synth python3 -u scripts/run_gls.py synth || failed=1
-          if run_check route-comparison python3 -u scripts/phase5_route.py compare gls_smoke --reuse-map; then
-            run_check gls-route python3 -u scripts/run_gls.py route || failed=1
-          else
-            failed=1
-          fi
+          run_check firmware-gls make firmware APP=gls_smoke || exit $?
+          run_check global-comparison python3 -u scripts/phase5_route.py compare gls_smoke || failed=1
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
