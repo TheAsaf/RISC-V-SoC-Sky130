@@ -109,11 +109,12 @@ jobs:
           export SIM_CXX=/usr/bin/g++
           failed=0
           run_check tools bash -c 'yosys -V && iverilog -V && verilator --version && z3 --version && command -v sby' || failed=1
+          run_check lint make lint || failed=1
           run_check replay make reproduce-bug || failed=1
           run_check proof make formal || failed=1
           run_check formal-counterexample python3 scripts/verify_phase5.py formal-counterexample || failed=1
-          seeds=8
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then seeds=64; fi
+          seeds=64
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then seeds=8; fi
           run_check coverage make coverage-check "SEEDS=$seeds" || failed=1
           for test in uart bus cdc dma; do
             run_check "unit-$test" make unit "SUITE=$test" || failed=1

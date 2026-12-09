@@ -1,0 +1,45 @@
+{
+  "git_commit": "802a20d0235d236cf413afdd2bf2ecd0932f435e",
+  "github_run_id": "48305438621",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "simulator": "Icarus Verilog version 12.0 (stable) ()",
+  "coverage": {
+    "dma": {
+      "hit": 24,
+      "required": 24,
+      "missing": [],
+      "unexpected": []
+    },
+    "memory": {
+      "hit": 18,
+      "required": 18,
+      "missing": [],
+      "unexpected": []
+    },
+    "uart": {
+      "hit": 30,
+      "required": 30,
+      "missing": [],
+      "unexpected": []
+    },
+    "reset": {
+      "hit": 6,
+      "required": 6,
+      "missing": [],
+      "unexpected": []
+    }
+  },
+  "exclusions": {
+    "uart": "8N1 has no S_PARITY transition and cannot set a parity error",
+    "memory": "RTL completion latency is fixed at 1 for ff-comb or 2 for registered variants"
+  }
+}

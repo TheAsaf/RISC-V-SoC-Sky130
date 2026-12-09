@@ -99,3 +99,8 @@ coverage-check:
 check-physical:
 	@test "$(VARIANT)" = macro-reg && test "$(PROFILE)" = release
 	$(PYTHON) scripts/check_physical.py
+
+.PHONY: lint
+lint: firmware
+	verilator --lint-only -Wall -Wno-fatal --top-module soc_top -GMEM_IMPL=1 \
+		rtl/*.v rtl/bus/*.v rtl/cdc/*.v rtl/dma/*.v rtl/mem/*.v build/firmware/boot_rom.v

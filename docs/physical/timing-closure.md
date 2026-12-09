@@ -1,0 +1,19 @@
+# Physical implementation evidence
+
+The initial release target is **25 MHz system and 10 MHz UART**. The locked SRAM views are LEF, GDS, a functional Verilog model, SPICE, and the **TT 1.8 V / 25 °C** Liberty. Whole-design timing with this macro is scoped to TT with nominal interconnect RC. [SRAM view hashes](../../toolchain/sram.lock.json) · [Phase 2 macro qualification](sram-integration.md)
+
+## Congestion and routing
+
+The matched `uart_smoke` experiment moved only the SRAM from `[115, 110]` to `[115, 206]` µm. Its global overflow fell from **113 to 0**. Resource usage fell from **26.60% to 21.83%**. The marked edges are from the router’s congestion report. [Matched run](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48265825273) · [Raw evidence](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48265825273/artifacts/16265556489)
+
+![SRAM floorplan and routing overflow before and after the move](../images/phase5-congestion.png)
+
+The Phase 5 `gls_smoke` routed baseline had **5,261 detailed-router DRC markers**, including shorts, and passed post-route zero-delay GLS on the pinned runner. The first Phase 6 implementation added met1 follow-pin power rails, applied one site of padding on each side of standard cells, lowered placement density from 0.50 to 0.46 and let the detailed router continue through repair iteration 7. At 25/10 MHz the pinned detailed router reported **zero markers**, and the routed database, DEF and Verilog were exported. Its timing reporting step exited `1` because the locked OpenSTA expects `-group_count`. That checkpoint is used for subsequent independent checks. [Phase 5 baseline `74fcd9b`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48297092648) · [Phase 6 route `84690af`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821) · [Routed database and raw reports](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821/artifacts/16284564392)
+
+Router DRC, extracted setup and hold, standalone layout-deck DRC, LVS, antenna, CDC and GLS each have separate acceptance criteria. The release gate requires a single implementation that passes them together. The rest of the PPA sweep follows that gate.
+
+```sh
+make firmware APP=gls_smoke
+python3 scripts/phase6_physical.py
+make check-physical VARIANT=macro-reg PROFILE=release
+```
