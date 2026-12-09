@@ -45,6 +45,7 @@ module sram_tb;
                     $fatal(1, "SRAM[%0d] got %h expected %h", index, rdata, expected[index]);
                 reads = reads + 1;
             end
+            $display("COV memory %0d %0d %0d %0d",IMPL,bytes_code,cycles,write_it);
             @(negedge clk); #1;
             valid = 0;
         end
@@ -62,6 +63,9 @@ module sram_tb;
         access(1, BASE+4, 1, 32'h11223344, 4'b0011);
         access(1, BASE+6, 1, 32'hba5678fd, 4'b1100);
         access(0, BASE+4, 2, 0, 0);
+        for (lane=0; lane<4; lane=lane+1) access(0, BASE+4+lane, 0, 0, 0);
+        access(0, BASE+4, 1, 0, 0);
+        access(0, BASE+6, 1, 0, 0);
 
         // Reset before a launch must suppress an unaccepted write.
         addr = BASE+4; data = 32'hdecafbad; size = 2; valid = 1; wr = 1;

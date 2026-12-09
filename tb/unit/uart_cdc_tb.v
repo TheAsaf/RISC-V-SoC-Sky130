@@ -184,6 +184,41 @@ module cdc_serial_case #(
         end
     endtask
 
+    task automatic rx_matrix;
+        integer mode, queued, outcome, count, pos, expected;
+        reg [7:0] status, data, config_bits;
+        begin
+            for (mode=0; mode<3; mode=mode+1)
+            for (queued=0; queued<3; queued=queued+1)
+            for (outcome=0; outcome<4; outcome=outcome+1) begin
+                // 8N1 never enters S_PARITY.
+                if (mode!=0 || (outcome & 1)==0) begin
+                    config_bits=mode==0 ? 8'h04 : mode==1 ? 8'h05 : 8'h07;
+                    apb(1,12,config_bits,0,data);
+                    apb(1,8,8'h70,0,data);
+                    count=queued==0 ? 0 : queued==1 ? 2 : 8;
+                    for (pos=0; pos<count; pos=pos+1)
+                        drive(8'h40+pos[7:0],mode!=0,mode==2,0,0);
+                    drive(8'h73,mode!=0,mode==2,outcome[0],outcome[1]);
+                    apb(0,8,0,0,status);
+                    expected=outcome==0 && count<8 ? count+1 : count;
+                    if (status[6:4] !== {outcome==0 && count==8,outcome[0],outcome[1]} ||
+                        status[7] !== (expected==0))
+                        $fatal(1,"UART covered state mismatch mode=%0d queue=%0d outcome=%0d status=%h",
+                               mode,queued,outcome,status);
+                    for (pos=0;pos<expected;pos=pos+1) begin
+                        apb(0,4,0,0,data);
+                        if (data !== (pos<count ? 8'h40+pos[7:0] : 8'h73))
+                            $fatal(1,"UART covered byte order changed");
+                    end
+                    apb(0,8,0,0,status);
+                    if (!status[7]) $fatal(1,"UART RX queue did not drain");
+                    $display("COV uart %0d %0d %0d",mode,queued,outcome);
+                end
+            end
+        end
+    endtask
+
     reg [7:0] value, spare;
     integer i, flags_reports=0;
     reg no_stale_tx=0;
@@ -299,6 +334,7 @@ module cdc_serial_case #(
         apb(0,4,0,0,value);
         if (value !== 8'h6e) $fatal(1,"case %0d stale RX after system-only reset",ID);
         $display("PASS: serial case %0d both queues flushed on system-only reset",ID);
+        if (ID==0 && $test$plusargs("coverage")) rx_matrix();
         $display("METRIC serial_case=%0d sys_nominal_ns=%0d uart_nominal_ns=%0d drift=%0d event_reports=%0d",
                  ID,2*SYS_HALF,2*HALF_UART,DRIFT,flags_reports);
         done=1;
@@ -319,7 +355,7 @@ module uart_cdc_tb;
         $finish;
     end
     initial begin
-        #350000;
+        if ($test$plusargs("coverage")) #2500000; else #350000;
         $fatal(1,"CDC unit watchdog serial=%b fifo=%b",serial_done,fifo_done);
     end
 endmodule
