@@ -27,6 +27,8 @@ def sram_closeup(definition, lef):
     placement = re.search(rf"- \S+ {SRAM} \+ FIXED \( (\d+) (\d+) \) N", definition)
     units = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", definition)[1])
     origin_x, origin_y = (int(value) / units for value in placement.groups())
+    macro_width, macro_height = map(
+        float, re.search(rf"\bSIZE\s+({NUMBER})\s+BY\s+({NUMBER})\s*;", lef).groups())
     select = {"clk0", "addr0[0]", "wmask0[0]", "dout0[0]", "csb0", "web0", "vccd1", "vssd1"}
     observed = {}
     for name, body in re.findall(r"(?ms)^\s*PIN (\S+)\s*\n(.*?)^\s*END \1\s*$", lef):
@@ -44,7 +46,7 @@ def sram_closeup(definition, lef):
     fig.suptitle("SRAM access and supply connections", weight="bold", fontsize=17)
     for ax, bounds in zip(axes, ((-3, 146, -3, 44), (-3, 12, 65, 166))):
         left, right, bottom, top = bounds
-        ax.add_patch(Rectangle((origin_x, origin_y), 479.78, 397.5, facecolor="#f0f3f2",
+        ax.add_patch(Rectangle((origin_x, origin_y), macro_width, macro_height, facecolor="#f0f3f2",
                                edgecolor="#666b6d", linewidth=1.15))
         for net, body in re.findall(r"(?ms)^    - (VDD|VSS) \( PIN \1 \)(.*?)(?=^    - |^END SPECIALNETS)", definition):
             color = GOLD if net == "VDD" else "#766392"

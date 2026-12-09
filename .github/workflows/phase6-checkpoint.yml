@@ -11,6 +11,8 @@ on:
       - 'scripts/check_physical.py'
       - 'scripts/close_antenna.py'
       - 'scripts/route_antenna_checkpoint.tcl'
+      - 'scripts/route_postdetailed_antenna.tcl'
+      - 'scripts/finish_antenna_route.tcl'
   workflow_dispatch:
 
 permissions:
@@ -47,20 +49,34 @@ jobs:
         run: |
           mkdir -p build/phase6
           source_run=48303574821
+          source_artifact=phase6-linux-evidence
+          source_directory=macro-reg
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            source_run=48376060205
+            source_run=48380628818
+            source_artifact=phase6-checkpoint-evidence
             gh run watch "$source_run" --interval 30
           fi
-          gh run download "$source_run" -n phase6-linux-evidence -D build/checkpoint
-          mv build/checkpoint/phase6/macro-reg build/phase6/macro-reg
+          gh run download "$source_run" -n "$source_artifact" -D build/checkpoint
+          if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
+            if [ -s build/checkpoint/phase6/macro-reg/implementation-directory.txt ]; then
+              source_directory=$(basename "$(cat build/checkpoint/phase6/macro-reg/implementation-directory.txt)")
+            fi
+            case "$source_directory" in
+              macro-reg|antenna-pass-1|antenna-pass-2|antenna-pass-3) ;;
+              *) exit 1 ;;
+            esac
+          fi
+          mv "build/checkpoint/phase6/$source_directory" build/phase6/macro-reg
           cp build/phase6/macro-reg/openroad.log build/phase6/macro-reg/implementation.log
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
             python3 - <<'PY'
           import json
           from pathlib import Path
           config = json.loads(Path("build/phase6/macro-reg/configuration.json").read_text())
-          assert config["git_commit"] == "f98406817e0f1426a60834e6e91870955ae62b40"
-          assert str(config["github_run_id"]) == "48376060205"
+          assert (config["git_commit"], str(config["github_run_id"])) in {
+              ("f98406817e0f1426a60834e6e91870955ae62b40", "48376060205"),
+              ("ffa4c3e56a49da157016f64a37a68ed640f78b00", "48380628818"),
+          }
           PY
           fi
 
@@ -111,7 +127,7 @@ jobs:
           failed=0
           candidate=build/phase6/macro-reg
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            run_check antenna-repair python3 -u scripts/close_antenna.py --build "$candidate" --passes 3 || true
+            run_check antenna-repair python3 -u scripts/close_antenna.py --build "$candidate" --post-detailed --passes 3 || true
             if [ -s "$candidate/implementation-directory.txt" ]; then
               candidate=$(cat "$candidate/implementation-directory.txt")
             fi

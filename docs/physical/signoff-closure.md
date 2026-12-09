@@ -2,7 +2,7 @@
 
 The physical baseline is `02d8844e79178bc3cad7760c8d035f0c4d6580ea` at 40 ns system / 100 ns UART. The documentation baseline is `c796325077ce0c4a1e72f33c45e477928d1ebc93`. The source tree of the implementation files was verified against the tested commit before changing the flow. The baseline has zero detailed-router markers, TT nominal setup slack of +14.9854 ns, TT nominal hold slack of +0.0360 ns, zero TNS, and passing CDC and GLS. [Baseline CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617) · [Baseline reports and exit codes](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617/artifacts/16291873902)
 
-The closure experiment uses the same memory interface, clock constraints, die, macro position, mapped design, and locked PDK. It supplies the complete reference for LVS and uses the detailed-route antenna report to place additional diodes before repeating global and detailed routing. [Closure CI at `f98406817e0f1426a60834e6e91870955ae62b40`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205)
+The closure experiment uses the same memory interface, clock constraints, die, macro position, mapped design, and locked PDK. It supplies the complete reference for LVS and uses the detailed-route antenna report to place additional diodes before repeating global and detailed routing. [Closure CI at `f98406817e0f1426a60834e6e91870955ae62b40`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205) · [Raw implementation artifact](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048)
 
 ## GDS design rules
 
@@ -24,7 +24,7 @@ python3 scripts/audit_sram_drc.py --output build/phase6/sram-audit
 python3 scripts/evaluate_sram_model.py --output build/phase6/sram-audit/alternate-integration
 ```
 
-Two additional public candidates were screened. The VLSIDA OpenRAM GDS at `965df150` has byte-identical LEF, Liberty and Verilog views. Its replacement GDS retained 79,522 deck markers both standalone and when streamed into the baseline DEF. UC Berkeley's `sram22_256x32m4w8` at `de0a9a7` has one read/write port, byte masks, reset and TT/SS/FF timing views. The SoC uses only one SRAM port. The evaluation adapter connected its active-high enables and actual reset and passed the same scoreboard and cold boot using the upstream model. Its GDS recorded **18,203 markers**, including **15,092 `li.1`** and **2,178 `m2.4`**, on the same deck. [VLSIDA source and rule update](https://github.com/VLSIDA/sky130_sram_macros/pull/2) · [SRAM22 pinned source and views](https://github.com/ucb-substrate/sram22_sky130_macros/tree/de0a9a7cdabf941c807a5ab35864f80d97fccfea/sram22_256x32m4w8) · [Raw-input hashes and marker counts](../results/sram-alternatives.json)
+Two additional public candidates were screened. The VLSIDA OpenRAM GDS at `965df150` has byte-identical LEF, Liberty and Verilog views. Its replacement GDS retained 79,522 deck markers both standalone and when streamed into the baseline DEF. UC Berkeley's `sram22_256x32m4w8` at `de0a9a7` has one read/write port, byte masks, reset and TT/SS/FF timing views. The SoC uses only one SRAM port. The evaluation adapter connected its active-high enables and actual reset and passed the same scoreboard and cold boot using the upstream model. Both the PDK OpenRAM replacement and SRAM22 also passed the firmware regression for all three DMA modes, IRQ acknowledgement and CPU/DMA overlap. Its GDS recorded **18,203 markers**, including **15,092 `li.1`** and **2,178 `m2.4`**, on the same deck. [VLSIDA source and rule update](https://github.com/VLSIDA/sky130_sram_macros/pull/2) · [SRAM22 pinned source and views](https://github.com/ucb-substrate/sram22_sky130_macros/tree/de0a9a7cdabf941c807a5ab35864f80d97fccfea/sram22_256x32m4w8) · [Raw-input hashes and marker counts](../results/sram-alternatives.json)
 
 The legacy [OpenLane SRAM integration guide](https://openlane.readthedocs.io/en/2023.09.07/tutorials/openram.html#drcs-inside-sram-macros) describes separate process rules for optimized SRAM cells and limitations of the open decks. The tested deck shows the markers above, and those results remain open until an applicable qualified deck or a clean compatible view set is available.
 
@@ -33,7 +33,7 @@ python3 scripts/evaluate_sram_model.py --sram22-checkout path/to/pinned/sram22_s
   --output build/phase6/sram-audit/sram22-integration
 ```
 
-KLayout exit `0` records successful deck execution. The audited marker count determines DRC acceptance. Full macro FEOL or foundry signoff needs a qualified deck and matching views.
+KLayout exit `0` records successful deck execution. The audited marker count determines DRC acceptance. A separate native Magic `drc(full)` run still flags both macro sources. It reports 1,134,500 errors for the locked OpenRAM GDS and 866,103 for SRAM22. The decks have different rule sets and counting conventions. Full macro FEOL or foundry signoff needs a qualified deck and matching views.
 
 ## LVS
 
@@ -45,7 +45,19 @@ On a native replay of the baseline GDS, the complete reference made the tie disc
 
 The baseline report identifies 15 violating nets and 16 gate pins after detailed routing. It includes a met2 side-area ratio of 1008.51 with a 400 limit at `_14947_/A2`. Global-route estimates missed those violations. The closure run verifies that each measured sink still belongs to its original net, adds a parallel diode near that sink, legalizes the cells and reroutes. It runs the antenna check on the resulting detailed-route geometry.
 
-In the native OpenROAD diagnostic, the baseline global ODB was rerouted with the original 16 sinks protected. The route had zero router DRC markers and none of the original 15 violating nets. It reported 43 different violating nets and 62 pins. Two further passes placed diodes at the newly measured sinks and reduced the result first to 14 nets and 20 pins, then to 6 nets and 8 pins. Router DRC remained zero. These runs used a different router version. The pinned flow uses the measured pins from each detailed route for up to three further passes and reruns all physical checks on the selected routed checkpoint.
+The first pinned reroute passed router DRC, both GLS modes, CDC, setup at +15.3113 ns and hold at +0.1043 ns. It cleared all 16 original violating pins. It reported 29 violating net names and 42 pins after rerouting, including two of the original net names at different sinks. The layout deck still reported 79,522 SRAM markers. The KLayout comparison failed on that run. The raw stage exits were preflight 0, firmware 0, route 0, signoff 2 and SRAM audit 0. Every `tee` returned 0. [Pinned route and exit codes](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048)
+
+In the native OpenROAD diagnostic, the baseline global ODB was rerouted with the original 16 sinks protected. The route had zero router DRC markers and none of the original 15 violating nets. It reported 43 different violating nets and 62 pins. Two further passes placed diodes at the newly measured sinks and reduced the result first to 14 nets and 20 pins, then to 6 nets and 8 pins. A fourth pass removed the eight targets but introduced 15 other violating nets and 19 pins. Router DRC remained zero. These runs used a different router version. Applying OpenROAD's post-detailed-route antenna repair to the native 6-net checkpoint inserted 56 diodes and reached **0 net and 0 pin violations** with zero router DRC markers. After cleanup and fillers, the same route met setup at **+15.3008 ns** and hold at **+0.1393 ns**, with zero TNS. The pinned flow retains the strongest checkpoint across its measured-target passes and supports a subsequent post-detailed repair.
+
+```sh
+python3 scripts/phase6_physical.py
+python3 scripts/close_antenna.py --build build/phase6/macro-reg
+# Run independently on the selected routed checkpoint when further repair is needed.
+# python3 scripts/close_antenna.py --build build/phase6/antenna-pass-3 --post-detailed
+python3 scripts/check_physical.py --build "$(cat build/phase6/macro-reg/implementation-directory.txt)"
+```
+
+[Checkpoint verification CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818)
 
 ## Release gate
 

@@ -54,6 +54,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--boot-rom", type=Path,
                         help="reuse an existing uart_smoke ROM and record its SHA-256")
+    parser.add_argument("--dma-rom", type=Path, help="also run all DMA modes with a dma_smoke ROM")
     parser.add_argument("--sram22-checkout", type=Path,
                         help="use sram22_256x32m4w8 from the pinned upstream checkout")
     args = parser.parse_args()
@@ -68,14 +69,19 @@ def main():
     else:
         model, rtl_sources = with_sram22(args.sram22_checkout.resolve(), rtl, output)
     env = {**os.environ, "VERILATOR": tool("verilator")}
-    command = ["make", "-C", "tb", "-j", "2", "unit-sram", "cold-boot-uart", "MEM=macro-reg",
-               f"BUILD_DIR={output / 'tb'}", f"MODEL={model}", f"ROM={rom}",
-               f"MEM_RTL={' '.join(rtl_sources)}"]
+    command = ["make", "-C", "tb", "-j", "2", "MEM=macro-reg", f"BUILD_DIR={output / 'tb'}",
+               f"MODEL={model}", f"MEM_RTL={' '.join(rtl_sources)}"]
     with (output / "integration.log").open("w") as log:
         for filepath in (model, rom):
             print(f"{sha256(filepath)}  {filepath}", file=log, flush=True)
-        code = subprocess.run(command, cwd=ROOT, env=env, stdout=log,
+        code = subprocess.run([*command, "unit-sram", "cold-boot-uart", f"ROM={rom}"],
+                              cwd=ROOT, env=env, stdout=log,
                               stderr=subprocess.STDOUT).returncode
+        if code == 0 and args.dma_rom is not None:
+            dma_rom = required_file(args.dma_rom.resolve())
+            print(f"{sha256(dma_rom)}  {dma_rom}", file=log, flush=True)
+            code = subprocess.run([*command, "dma-all-modes", f"ROM={dma_rom}"],
+                                  cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
     print(f"alternate SRAM integration exit={code}; see {output / 'integration.log'}")
     return code
 

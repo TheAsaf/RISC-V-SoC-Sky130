@@ -17,7 +17,8 @@
         "li.3": 2082,
         "li.5": 2,
         "m1.4": 68650
-      }
+      },
+      "magic_full_drc_count": 1134500
     },
     {
       "name": "sky130_sram_1kbyte_1rw1r_8x1024_8",
@@ -60,7 +61,8 @@
         "li.5": 2,
         "m1.4": 68650
       },
-      "scoreboard_and_cold_boot_exit": 0
+      "scoreboard_and_cold_boot_exit": 0,
+      "all_dma_modes_exit": 0
     },
     {
       "name": "sky130_sram_1kbyte_1rw1r_32x256_8",
@@ -100,8 +102,11 @@
         "m1.4": 504,
         "m2.4": 2178
       },
-      "scoreboard_and_cold_boot_exit": 0
+      "scoreboard_and_cold_boot_exit": 0,
+      "all_dma_modes_exit": 0,
+      "magic_full_drc_count": 866103
     }
   ],
-  "integration_boot_rom_sha256": "26454d5384a57f66bceadbb613b4f4d994f030ba68ec7952cdc7b1d9c032e307"
+  "integration_boot_rom_sha256": "26454d5384a57f66bceadbb613b4f4d994f030ba68ec7952cdc7b1d9c032e307",
+  "integration_dma_rom_sha256": "7962e34af4d7c7c5398610086997868954900b6969f96d745e8e61bd07ee8c6c"
 }

@@ -37,6 +37,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--passes", type=int, default=3)
+    parser.add_argument("--post-detailed", action="store_true",
+                        help="repair directly from the detailed routes")
     args = parser.parse_args()
     linux_preflight()
     directory = args.build.resolve()
@@ -59,27 +61,31 @@ def main():
         (directory / "implementation-directory.txt").write_text(str(accepted) + "\n")
         if index == args.passes or not targets:
             break
-        output = directory.parent / f"antenna-pass-{index + 1}"
+        prefix = "antenna-post-pass" if args.post_detailed else "antenna-pass"
+        output = directory.parent / f"{prefix}-{index + 1}"
         output.mkdir()
         config = json.loads(required_file(previous / "configuration.json").read_text())
         target_file = output / "targets.tsv"
         target_file.write_text("".join(f"{net} {pin}\n" for net, pin in targets))
-        global_db = required_file(previous / "global.odb")
+        prior_db = required_file(previous / ("routed.odb" if args.post_detailed else "global.odb"))
         env = route_environment(timing_environment({"CLOCK_PERIOD": config["system_period_ns"]},
                                                    output, views), config, macro, output)
         env.update(
             UART_CLOCK_PERIOD=str(config["uart_period_ns"]),
             DETAIL_ROUTE_END_ITER=str(config["detail_route_end_iter"]),
-            ANTENNA_GLOBAL_DB=str(global_db), ANTENNA_TARGETS=str(target_file),
+            ANTENNA_INPUT_DB=str(prior_db), ANTENNA_TARGETS=str(target_file),
             ANTENNA_PREFIX=f"ROUTE_REPAIR_{index + 1}_",
+            ANTENNA_MARGIN_PERCENT=str(config["antenna_margin_percent"]),
         )
         (output / "configuration.json").write_text(json.dumps({
-            **config, "antenna_checkpoint_pass": index + 1, "source_global_odb_sha256": sha256(global_db),
+            **config, "antenna_checkpoint_pass": index + 1,
+            "antenna_post_detailed": args.post_detailed, "source_odb_sha256": sha256(prior_db),
             "antenna_targets_sha256": sha256(target_file),
             "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "github_run_id": os.environ.get("GITHUB_RUN_ID"),
         }, indent=2) + "\n")
-        run_logged([tool("openroad"), "-no_init", "-exit", "scripts/route_antenna_checkpoint.tcl"],
+        route = "scripts/route_postdetailed_antenna.tcl" if args.post_detailed else "scripts/route_antenna_checkpoint.tcl"
+        run_logged([tool("openroad"), "-no_init", "-exit", route],
                    output / "openroad.log", env)
         previous = output
     clear = not violating_pins(accepted) and (accepted / "drc.rpt").stat().st_size == 0
