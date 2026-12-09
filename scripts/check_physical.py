@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 
 from check_cdc_constraints import timing_environment, validate_reports
 from compare_macro_drc import compare
+from lvs_reference import assemble_reference
 from phase6_physical import BUILD
 from preflight import ROOT, linux_preflight, macro_views, required_file, sha256, sky130_root, tool
 from run_gls import simulate
@@ -171,12 +172,19 @@ def inspect(directory):
         required_file(gds)
         run("export", [tool("openroad"), "-no_init", "-exit", "scripts/export_phase6.tcl"])
         deck = required_file(kl / "lvs/sky130.lvs")
+        reference = directory / "schematic.cdl"
+        assemble_reference(required_file(directory / "schematic-top.cdl"),
+                           Path(env["SKY130_SC_CDL"]), views["spice"], reference)
         run("lvs", [tool("klayout"), "-b", "-r", deck, "-rd", f"input={gds}",
-                    "-rd", f"schematic={directory / 'schematic.cdl'}",
-                    "-rd", f"report={directory / 'lvs.lvsdb'}", "-rd", "thr=4"])
+                    "-rd", f"schematic={reference}", "-rd", "schematic_simplify=true",
+                    "-rd", "top_lvl_pins=true", "-rd", "lvs_sub=VSS",
+                    "-rd", f"report={directory / 'lvs.lvsdb'}",
+                    "-rd", "thr=4"])
         if "Congratulations! Netlists match." not in required_file(directory / "lvs.log").read_text():
             raise ValueError("Sky130 LVS deck did not report a match. See lvs.log")
-        return {"scope": "hierarchical GDS versus CDL with locked SRAM SPICE", "deck_sha256": sha256(deck)}
+        run("lvs-top", [tool("klayout"), "-b", "-r", "scripts/check_lvs_top.py"])
+        return {"scope": "hierarchical GDS versus CDL with Sky130 HD devices and locked SRAM SPICE",
+                "reference_sha256": sha256(reference), "deck_sha256": sha256(deck)}
 
     def gls(zero):
         netlist = required_file(directory / "routed.v")

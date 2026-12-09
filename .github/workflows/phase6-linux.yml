@@ -2,7 +2,7 @@ name: Phase 6 macro implementation
 
 on:
   push:
-    branches: [phase-6/signoff]
+    branches: [phase-6/signoff, phase-6/closure]
     paths:
       - 'rtl/**'
       - 'firmware/**'
@@ -12,6 +12,9 @@ on:
       - 'scripts/phase*_physical.py'
       - 'scripts/run_gls.py'
       - 'scripts/check_physical.py'
+      - 'scripts/lvs_reference.py'
+      - 'scripts/check_lvs_top.py'
+      - 'scripts/audit_sram_drc.py'
       - 'scripts/streamout_phase6.py'
       - 'tb/gls/**'
       - '.github/workflows/phase6-linux.yml'
@@ -114,6 +117,7 @@ jobs:
             echo "Physical checks blocked before a routed ODB could be written"
             failed=1
           fi
+          run_check sram-drc python3 -u scripts/audit_sram_drc.py --output build/phase6/sram-audit || failed=1
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
