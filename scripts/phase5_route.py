@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 
@@ -47,17 +46,24 @@ def route_soc(config, variant, macro, views, app, stage, netlist):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("baseline", "map", "route"))
+    parser.add_argument("stage", choices=("baseline", "map", "route", "compare"))
     parser.add_argument("app", choices=("uart_smoke", "gls_smoke"))
+    parser.add_argument("--reuse-map", action="store_true")
     args = parser.parse_args()
     try:
         linux_preflight()
         config = json.loads((ROOT / "openlane/soc/config.json").read_text())
         variant = json.loads((ROOT / "openlane/soc/variants/macro-reg.json").read_text())
         macro, views = macro_views()
-        netlist = map_soc(config, variant, macro, views, args.app)
-        if args.stage != "map":
-            route_soc(config, variant, macro, views, args.app, args.stage, netlist)
+        if args.stage == "map" or not args.reuse_map:
+            netlist = map_soc(config, variant, macro, views, args.app)
+        else:
+            netlist = required_file(BUILD / args.app / "mapped/soc_top.v")
+        if args.stage in ("baseline", "compare"):
+            route_soc(config, variant, macro, views, args.app, "baseline", netlist)
+        if args.stage in ("route", "compare"):
+            overlay = json.loads((ROOT / "openlane/soc/variants/macro-reg-phase5.json").read_text())
+            route_soc(config, {**variant, **overlay}, macro, views, args.app, "route", netlist)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"FAIL macro-reg {args.stage}: {exc}", file=sys.stderr)
         return 1

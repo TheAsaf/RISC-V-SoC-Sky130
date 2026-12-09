@@ -11,10 +11,24 @@ from preflight import linux_preflight, macro_views, required_file, tool
 from run_openlane import SC, run_logged, sc_view
 
 
+def icarus_macro_model(locked_model, directory):
+    # Icarus needs the memory declared before its indexed use in $display.
+    # Retain the locked OpenRAM behavior, including the delay parameters.
+    source = locked_model.read_text()
+    declaration = "reg [DATA_WIDTH-1:0]    mem [0:RAM_DEPTH-1];"
+    anchor = "  reg [DATA_WIDTH-1:0]  dout0;"
+    if source.count(declaration) != 1 or source.count(anchor) != 1:
+        raise ValueError("unexpected layout in locked OpenRAM model")
+    model = directory / locked_model.name
+    model.write_text(source.replace(declaration + "\n", "").replace(
+        anchor, declaration + "\n\n" + anchor))
+    return model
+
+
 def simulate(stage, views):
     output = BUILD / "gls_smoke" / f"gls-{stage}"
     output.mkdir(parents=True, exist_ok=True)
-    sources = [ROOT / "tb/gls/soc_smoke_tb.v", views["model"]]
+    sources = [ROOT / "tb/gls/soc_smoke_tb.v", icarus_macro_model(views["model"], output)]
     defines = []
     if stage == "rtl":
         defines.append("-DGLS_RTL")

@@ -88,7 +88,7 @@ jobs:
             shift
             "$@" 2>&1 | tee "build/ci/$stage.log"
             local status=("$?" "${PIPESTATUS[@]}")
-            printf '%s pipeline=%s make=%s tee=%s\n' "$stage" "${status[@]}" |
+            printf '%s pipeline=%s command=%s tee=%s\n' "$stage" "${status[@]}" |
               tee -a build/ci/exit-codes.txt
             return "${status[0]}"
           }
@@ -97,9 +97,14 @@ jobs:
           run_check firmware make firmware APP=uart_smoke || exit $?
           export SIM_CXX=/usr/bin/g++
           failed=0
-          run_check baseline python3 -u scripts/phase5_route.py baseline uart_smoke || failed=1
           run_check gls-rtl make gls STAGE=rtl VARIANT=macro-reg || failed=1
-          run_check gls-synth make gls STAGE=synth VARIANT=macro-reg || failed=1
+          run_check map-gls python3 -u scripts/phase5_route.py map gls_smoke || failed=1
+          run_check gls-synth python3 -u scripts/run_gls.py synth || failed=1
+          if run_check route-comparison python3 -u scripts/phase5_route.py compare gls_smoke --reuse-map; then
+            run_check gls-route python3 -u scripts/run_gls.py route || failed=1
+          else
+            failed=1
+          fi
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
@@ -122,3 +127,7 @@ jobs:
             build/phase5/**/floorplan.def
             build/phase5/**/soc-smoke.vcd
             build/firmware/gls_smoke/boot_rom.v
+            build/phase5/**/routed.odb
+            build/phase5/**/routed.def
+            build/phase5/**/routed.v
+            build/phase5/**/drc.rpt
