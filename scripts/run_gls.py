@@ -11,10 +11,10 @@ from preflight import linux_preflight, macro_views, required_file, tool
 from run_openlane import SC, run_logged, sc_view
 
 
-def simulate(stage, views, *, zero_delay=False):
+def simulate(stage, views, *, zero_delay=False, routed_netlist=None, output=None):
     delay = "#0.001" if stage == "route" and not zero_delay else "#0"
     suffix = "-zero-delay" if stage == "route" and zero_delay else ""
-    output = BUILD / "gls_smoke" / f"gls-{stage}{suffix}"
+    output = output or BUILD / "gls_smoke" / f"gls-{stage}{suffix}"
     output.mkdir(parents=True, exist_ok=True)
     sources = [ROOT / "tb/gls/soc_smoke_tb.v", views["model"]]
     defines = []
@@ -31,7 +31,8 @@ def simulate(stage, views, *, zero_delay=False):
         # inserted clock tree propagates a clock edge over several delta cycles.
         defines += ["-DFUNCTIONAL", f"-DUNIT_DELAY={delay}"]
         sources += [sc_view("verilog", "primitives.v"), sc_view("verilog", f"{SC}.v")]
-        sources.append(BUILD / "gls_smoke" /
+        netlist = routed_netlist if stage == "route" else None
+        sources.append(netlist or BUILD / "gls_smoke" /
                        ("mapped/soc_top.v" if stage == "synth" else "route/routed.v"))
     executable = output / "soc-smoke"
     run_logged([tool("iverilog"), "-g2012", "-s", "soc_smoke_tb", "-o", executable,

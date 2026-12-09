@@ -3,6 +3,8 @@ source scripts/phase2_floorplan.tcl
 
 cut_rows -halo_width_x 4 -halo_width_y 4
 if {[info exists ::env(PHASE6)]} {
+    tapcell -distance 14 -tapcell_master sky130_fd_sc_hd__tapvpwrvgnd_1 \
+        -endcap_master sky130_fd_sc_hd__decap_3
     # Generate row rails after row cutting so rails terminate at the macro.
     source openlane/soc/pdn_macro.tcl
     source scripts/check_macro_power.tcl
@@ -31,11 +33,30 @@ if {[info exists ::env(PHASE6)]} {
 global_placement {*}$place_args
 detailed_placement
 check_placement
+if {[info exists ::env(PHASE6)]} {
+    set out $::env(CDC_OUT)
+    estimate_parasitics -placement
+    report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
+        -group_path_count 5 > $out/placement-before-repair.rpt
+    repair_design -slew_margin 15 -cap_margin 10 -max_utilization 65
+    detailed_placement
+    estimate_parasitics -placement
+    report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
+        -group_path_count 5 > $out/placement-after-repair.rpt
+}
 clock_tree_synthesis -root_buf sky130_fd_sc_hd__clkbuf_8 \
     -buf_list {sky130_fd_sc_hd__clkbuf_4 sky130_fd_sc_hd__clkbuf_8}
 detailed_placement
 check_placement
 if {[info exists ::env(PHASE6)]} {
+    estimate_parasitics -placement
+    set_propagated_clock [all_clocks]
+    repair_timing -setup -max_buffer_percent 20 -max_utilization 65
+    detailed_placement
+    estimate_parasitics -placement
+    repair_timing -hold -max_buffer_percent 20 -max_utilization 65
+    detailed_placement
+    check_placement
     global_connect
     check_power_grid -net VDD
     check_power_grid -net VSS
