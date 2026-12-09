@@ -1,3 +1,12 @@
+# Compare the STA inputs to the original mapped CDC data nets.
+proc verify_cdc_edges {edges} {
+    foreach edge $edges {
+        lassign $edge pin net
+        if {[get_full_name [get_nets -of_objects $pin]] ne $net} {
+            error "physical repair modified the CDC edge to [get_full_name $pin]"
+        }
+    }
+}
 set_thread_count 4
 source scripts/phase2_floorplan.tcl
 
@@ -72,12 +81,9 @@ if {[info exists ::env(PHASE6)]} {
     repair_timing -hold -hold_margin $::env(HOLD_MARGIN_NS) -max_buffer_percent 20 -max_utilization 65
     detailed_placement
     check_placement
-    foreach edge $direct_edges {
-        lassign $edge pin net
-        if {[get_full_name [get_nets -of_objects $pin]] ne $net} {
-            error "timing repair modified the CDC edge to [get_full_name $pin]"
-        }
-    }
+    verify_cdc_edges $direct_edges
+    # Antenna repair may attach a diode in parallel to a preserved net.
+    foreach pin $direct_pins { unset_dont_touch [get_nets -of_objects $pin] }
     # Rebuild the physical grid on the legalized cells and updated row boundaries.
     pdngen -ripup
     pdngen

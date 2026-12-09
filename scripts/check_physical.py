@@ -11,6 +11,7 @@ import sys
 from xml.etree import ElementTree
 
 from check_cdc_constraints import timing_environment, validate_reports
+from compare_macro_drc import compare
 from phase6_physical import BUILD
 from preflight import ROOT, linux_preflight, macro_views, required_file, sha256, sky130_root, tool
 from run_gls import simulate
@@ -33,6 +34,39 @@ def report_slack(path):
         raise ValueError(f"missing constrained timing paths in {path}")
     return min(float(number) for number, _ in matches)
 
+
+
+def classify_constraints(report, audit):
+    checked = {
+        group: set(re.findall(rf"(?m)^STATIC_ALLOW {group} (\S+)$", audit))
+        for group in ("endpoints", "unclocked")
+    }
+    if len(checked["endpoints"]) != 12 or len(checked["unclocked"]) != 1:
+        raise ValueError("expected twelve proven constant endpoints and one disabled macro clock")
+    checked["inputs"] = {"rst_n", "uart_rst_n", "uart_rx"}
+    categories = {
+        "inputs": r"input ports? missing set_input_delay",
+        "unclocked": r"unclocked register/latch pin[s]?",
+        "endpoints": r"unconstrained endpoints?",
+    }
+    matched = set()
+    observed = {}
+    for group, pattern in categories.items():
+        hits = re.findall(rf"(?m)^Warning: There (?:are|is) (\d+) {pattern}\.\n((?:  \S+\n)+)", report)
+        names = set()
+        for number, listing in hits:
+            items = set(listing.split())
+            if len(items) != int(number):
+                raise ValueError(f"missing named endpoints for {group}")
+            names |= items
+        if names - checked[group]:
+            raise ValueError(f"unexplained {group}: {sorted(names - checked[group])}")
+        observed[group] = sorted(names)
+        matched.update(re.findall(rf"(?m)^Warning: There (?:are|is) \d+ {pattern}\.$", report))
+    warnings = set(re.findall(r"(?m)^Warning: .+$", report))
+    if warnings - matched:
+        raise ValueError(f"unexplained timing diagnostics: {sorted(warnings - matched)}")
+    return {"unexplained": 0, "explained": observed, "static_driver_check": "static-timing.log"}
 
 def environment(directory, config, macro, views):
     sky = sky130_root()
@@ -87,10 +121,9 @@ def inspect(directory):
 
     def constraint_coverage():
         report = required_file(directory / "constraint-coverage.rpt").read_text()
-        diagnostics = [line for line in report.splitlines() if "unconstrained" in line.lower()]
-        if diagnostics:
-            raise ValueError(f"review unconstrained endpoints: {diagnostics}")
-        return "constraint-coverage.rpt"
+        run("static-timing", [tool("openroad"), "-no_init", "-exit", "scripts/check_static_timing.tcl"])
+        audit = required_file(directory / "static-timing.log").read_text()
+        return classify_constraints(report, audit)
 
     def cdc():
         log = directory / "cdc-sta.log"
@@ -124,7 +157,14 @@ def inspect(directory):
                          "-rd", f"report={report}"])
         count = len(ElementTree.parse(report).findall("./items/item"))
         if count:
-            raise ValueError(f"{count} geometry markers in {report.name}, OpenPDKs Sky130 BEOL/off-grid deck")
+            macro_report = directory / "macro-only-drc.lyrdb"
+            run("macro-only-drc", [tool("klayout"), "-b", "-r", deck,
+                                   "-rd", f"input={views['gds']}", "-rd", f"report={macro_report}"])
+            distribution = compare(report, required_file(macro_report))
+            (directory / "drc-origin.json").write_text(json.dumps(distribution, indent=2) + "\n")
+            raise ValueError(f"{count} geometry markers, including "
+                             f"{distribution['identical_hierarchical_markers']} reproduced in the locked SRAM GDS "
+                             f"and {distribution['assembled_only_markers']} unique to the assembly")
         return {"markers": count, "deck_sha256": sha256(deck), "scope": "BEOL and off-grid, includes SRAM GDS"}
 
     def lvs():

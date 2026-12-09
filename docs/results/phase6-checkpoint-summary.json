@@ -2,8 +2,8 @@
   "implementation_commit": "84690af8722d86bfa88feedac5df8803ada6908a",
   "implementation_run": 48303574821,
   "implementation_artifact": 16284564392,
-  "signoff_run": 48306411861,
-  "signoff_artifact": 16286257085,
+  "signoff_run": 48307592195,
+  "signoff_artifact": 16287461744,
   "routed_odb_sha256": "aed8f5d3616b073fdefa1cb45793b92c7d858f3f427f0c80d179ce59e9161441",
   "system_clock_mhz": 25,
   "uart_clock_mhz": 10,
@@ -38,5 +38,28 @@
   "full_layout_lvs": "mismatch",
   "cdc": "pass",
   "functional_gls_zero_delay": "pass",
-  "functional_gls_1ps": "pass"
+  "functional_gls_1ps": "pass",
+  "layout_drc_origin_comparison_run": 48306411861,
+  "timing_tt_nominal_ns": {
+    "setup_wns": -16.796,
+    "setup_tns": -4675.998,
+    "hold_wns": 0.1501,
+    "hold_tns": 0.0
+  },
+  "antenna": {
+    "net_violations": 128,
+    "pin_violations": 171
+  },
+  "constraint_coverage": {
+    "reported_endpoints": 12,
+    "reset_sync_tie_high_inputs": 3,
+    "disabled_sram_port1_inputs": 9,
+    "disabled_sram_port1_clock": 1,
+    "asynchronous_ports_without_input_delay": [
+      "rst_n",
+      "uart_rst_n",
+      "uart_rx"
+    ],
+    "static_driver_check_tool": "OpenDB on the pinned routed checkpoint"
+  }
 }
