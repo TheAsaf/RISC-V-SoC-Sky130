@@ -66,8 +66,10 @@ payload classes. It exports the applied SDC before a negative control
 demonstrates how a broad asynchronous clock-group exception masks the Gray
 paths. This negative control is confined to the audit process.
 
-`make cdc-check STAGE=route VARIANT=macro-reg` places the same mapped SoC,
-builds both clock trees, and performs detailed routing. The audit verifies
-the placed first- and second-stage registers and their data wires in the
-routed database. STA reads extracted nominal parasitics for its second
-check and records stage spacing for review.
+`make cdc-check STAGE=route VARIANT=macro-reg` places the complete mapped SoC,
+builds both clock trees and detail-routes the synchronizer data nets with the
+surrounding cells, macro and PDN in place. The audit verifies the placed
+first- and second-stage registers and their input wires. STA uses extracted
+nominal parasitics for the selected wires and records Gray arrival spans
+and stage spacing. Whole-SoC routing and full timing signoff are separate
+physical implementation deliverables.
