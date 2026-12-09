@@ -1,6 +1,8 @@
 """Reproduce global congestion and route one macro-reg qualification build."""
 
 import argparse
+from contextlib import redirect_stdout
+import os
 import json
 import subprocess
 import sys
@@ -21,7 +23,10 @@ def map_soc(config, variant, macro, views, app):
     if app != "uart_smoke":
         rom_dir /= app
     rom = required_file(rom_dir / "boot_rom.v")
-    synthesize(config, variant, directory, macro, views, rom=rom)
+    # Yosys already emits the complete transcript as a CI artifact.
+    with open(os.devnull, "w") as quiet, redirect_stdout(quiet):
+        synthesize(config, variant, directory, macro, views, rom=rom)
+    print("PASS mapped macro-reg for Phase 5")
     return required_file(directory / "soc_top.v")
 
 
