@@ -5,7 +5,7 @@ A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AH
 | Measured result | Evidence |
 |---|---|
 | Phase 5 verification reached 78/78 functional bins with seeds 1–64. PDR and bounded DMA progress checks passed. | [Verification CI and counterexample](docs/verification/formal-bugs.md) |
-| Phase 6 detailed routing reached zero router DRC markers at the 25 MHz system / 10 MHz UART target. | [Physical evidence and release status](docs/physical/timing-closure.md) |
+| Phase 6 detailed routing reached zero router DRC markers. The timing-repair build passed setup and hold at 25 MHz system / 10 MHz UART. | [Physical evidence and release status](docs/physical/timing-closure.md) |
 | On the matched Phase 3 `macro-reg` benchmark, a 256-byte DMA SRAM copy saved 3,717 CPU cycles without contention and 4,788 with contention. | [DMA contract and benchmark method](docs/spec/dma.md) |
 
 ## Architecture
