@@ -59,6 +59,23 @@ python3 scripts/check_physical.py --build "$(cat build/phase6/macro-reg/implemen
 
 [Targeted checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818) · [Post-detailed checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663)
 
+## Antenna-clean native checkpoint
+
+![Upper metals and SRAM outline from the actual antenna-clean native GDS](../images/phase6-native-antenna-clean-layout.png)
+
+The native post-detailed repair used the routed descendants of the pinned baseline ODB. The image shows the filled GDS from the check below. The SHA-256 manifest identifies this GDS, its routed Verilog, the route database, SPEF, DEF and constraints. [Source checkpoint CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617/artifacts/16291873902) · [Native configuration and hashes](../results/phase6-native-antenna-clean.json) · [Raw report excerpts](evidence/native-antenna-clean.rpt)
+
+| Check on the same native physical build | Outcome |
+|---|---|
+| Router DRC and antenna | **Pass.** Zero router markers, zero violating nets and pins. Both supply grids are connected. |
+| Extracted timing at 25/10 MHz, TT 1.8 V, 25 °C, nominal RC | **Pass.** Setup +15.3008 ns and hold +0.1393 ns. TNS is zero for both. |
+| CDC and constraint coverage | **Pass.** Routed topology passed the CDC audit with zero unexplained timing endpoints. |
+| Magic and Netgen LVS | **Pass.** Nine top terminals match, with 17,397 devices and 17,208 nets on each side. Netgen reports a unique `soc_top` match and exits `0`. |
+| KLayout GDS design rules | **Fail.** 79,522 markers. The locked standalone macro reproduces every marker, and the assembly contributes zero additional markers under this deck. |
+| Functional post-route GLS | The native compiler exits `4` on the unchanged model's debug reads of `mem` before its declaration. Moving that declaration earlier in a diagnostic copy gives passing zero-delay and 1 ps runs on the same routed Verilog. Both replay exits are `0`. The pinned reroute above passed both modes using the locked model. |
+
+The aggregate unmodified native checker exited `1`. The native designation is retained because the follow-up uses a different OpenROAD build and the GLS diagnostic copy. Both pinned follow-ups preserve the locked model and run the full primary checks on their selected route. [Pinned targeted repair](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818) · [Pinned post-detailed replay](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663)
+
 ## Release gate
 
 DRC, LVS, antenna, extracted setup and hold, CDC and post-route GLS must all pass on the same implementation. The planned memory, utilization, frequency and synthesis-strategy PPA sweep remains gated on that build. [Target points and methodology](../upgrade-plan.md#phase-6--route-the-design-sweep-ppa-and-close-a-real-failing-path)

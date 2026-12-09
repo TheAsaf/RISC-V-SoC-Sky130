@@ -12,6 +12,7 @@ A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AH
 | **4,788 CPU cycles saved** by DMA on a contended 256-byte SRAM copy | [Matched benchmark and DMA contract](docs/spec/dma.md) |
 | **+15.3113 ns setup**, **+0.1043 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/signoff-closure.md#antenna) |
 | **5,261 → 0 detailed-router markers** on the physical baseline | [Routing change and signoff findings](docs/physical/timing-closure.md#congestion-and-routing) |
+| **0 antenna violations and unique `soc_top` LVS match** on the same native closure GDS | [Native signoff evidence](docs/physical/signoff-closure.md#antenna-clean-native-checkpoint) |
 
 | Reviewer | Start here |
 |---|---|
@@ -70,7 +71,7 @@ The reset waveform is from Phase 4 commit `7d2e489856acacc7a884b023c674378685101
 
 The `macro-reg` candidate closed routing and TT timing at 25 MHz system / 10 MHz UART. It passed the CDC constraint audit and the two post-route functional simulation modes. The measured die area is 0.8075 mm², including 0.1907 mm² for the SRAM. The matching reset path improved from −16.7960 ns to +32.7319 ns after buffering and upsizing. [Signoff report and timing case study](docs/physical/timing-closure.md) · [Pinned CI and raw artifacts](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617)
 
-The physical baseline has open layout-deck DRC, LVS and antenna checks. The closure report tracks the replacement SRAM screen, full CDL comparison and targeted repair runs. The PPA sweep and `v2.0.0` depend on a clean signoff build. [Closure report](docs/physical/signoff-closure.md) · [Candidate measurements and exit codes](docs/results/phase6-candidate.json)
+The antenna-clean native checkpoint passes Magic/Netgen LVS and extracted timing. Layout-deck DRC remains open because the same 79,522 markers appear in the standalone SRAM GDS. The PPA sweep and `v2.0.0` depend on a clean signoff build. [Closure report](docs/physical/signoff-closure.md) · [Candidate measurements and exit codes](docs/results/phase6-candidate.json)
 
 ## Reproduce
 

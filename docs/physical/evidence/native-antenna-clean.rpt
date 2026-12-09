@@ -1,0 +1,59 @@
+Native antenna-clean checkpoint. OpenROAD dcf36133, Magic 8.3.623, Netgen 1.5.316.
+Final routed GDS SHA-256 256cf8c95648f4cfdc698d9c19460218ab9f57282d489384879090770a1dead8
+Final routed Verilog SHA-256 15db699b7e7b5001cd4746e408376d9071cebbb9a29b89fa6bae062adb6b9c36
+
+OpenROAD extracted timing, power continuity and antenna check
+[INFO PSM-0040] All shapes on net VDD are connected.
+[INFO PSM-0040] All shapes on net VSS are connected.
+worst slack max 15.3008
+tns max 0.0000
+worst slack min 0.1393
+tns min 0.0000
+[INFO ANT-0002] Found 0 net violations.
+[INFO ANT-0001] Found 0 pin violations.
+
+Magic and Netgen source/layout comparison
+sky130_fd_sc_hd__o2bb2ai_4 (1)             |sky130_fd_sc_hd__o2bb2ai_4 (1)
+sky130_fd_sc_hd__a2111oi_2 (5)             |sky130_fd_sc_hd__a2111oi_2 (5)
+sky130_fd_sc_hd__o32ai_4 (1)               |sky130_fd_sc_hd__o32ai_4 (1)
+sky130_fd_sc_hd__nor3b_4 (5)               |sky130_fd_sc_hd__nor3b_4 (5)
+sky130_fd_sc_hd__o311ai_2 (4)              |sky130_fd_sc_hd__o311ai_2 (4)
+sky130_fd_sc_hd__a2bb2oi_4 (2)             |sky130_fd_sc_hd__a2bb2oi_4 (2)
+sky130_fd_sc_hd__or3b_1 (2)                |sky130_fd_sc_hd__or3b_1 (2)
+sky130_fd_sc_hd__o32ai_2 (1)               |sky130_fd_sc_hd__o32ai_2 (1)
+sky130_fd_sc_hd__and4_4 (1)                |sky130_fd_sc_hd__and4_4 (1)
+Number of devices: 17397                   |Number of devices: 17397
+Number of nets: 17208                      |Number of nets: 17208
+---------------------------------------------------------------------------------------
+Netlists match uniquely.
+
+Subcircuit pins:
+Circuit 1: soc_top                         |Circuit 2: soc_top
+-------------------------------------------|-------------------------------------------
+uart_rx                                    |uart_rx
+irq_out                                    |irq_out
+uart_tx                                    |uart_tx
+VSS                                        |VSS
+VDD                                        |VDD
+uart_rst_n                                 |uart_rst_n
+rst_n                                      |rst_n
+clk                                        |clk
+uart_clk                                   |uart_clk
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes soc_top and soc_top are equivalent.
+
+Final result: Circuits match uniquely.
+
+Post-route simulation with the declaration-order-only model edit
+Declaration-order diagnostic only: 88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb -> a50824d4e8b014444f7519baa9e5ea908b835f04cf190014fb0af3c5e46c73f6
+GLS test clocks: system 40 ns, UART 100 ns
+GLS test clocks: system 40 ns, UART 100 ns
+VCD info: dumpfile soc-smoke.vcd opened for output.
+VCD info: dumpfile soc-smoke.vcd opened for output.
+PASS signature UVPCR, byte-exact DMA loopback, DONE, four acknowledged IRQs
+tb/gls/soc_smoke_tb.v:102: $finish called at 11416050000 (1ps)
+PASS route: standard-cell GLS (zero-delay) with functional OpenRAM model
+PASS signature UVPCR, byte-exact DMA loopback, DONE, four acknowledged IRQs
+tb/gls/soc_smoke_tb.v:102: $finish called at 11416050001 (1ps)
+PASS route: standard-cell GLS (1 ps sequential unit delay, no SDF) with functional OpenRAM model
