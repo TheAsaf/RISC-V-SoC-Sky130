@@ -1,0 +1,158 @@
+{
+  "github_artifact_id": 16291873902,
+  "github_artifact_sha256": "306d6d5b876f6bb4903ed4e681068a677913d3114ae690b6a3416315e83076e6",
+  "git_commit": "02d8844e79178bc3cad7760c8d035f0c4d6580ea",
+  "github_run_id": "48311414617",
+  "implementation": {
+    "mem_impl": 2,
+    "die_area_um": [
+      0,
+      0,
+      950,
+      850
+    ],
+    "core_area_um": [
+      20,
+      20,
+      930,
+      830
+    ],
+    "macro_location_um": [
+      115,
+      206
+    ],
+    "system_period_ns": 40,
+    "uart_period_ns": 100,
+    "placement_density": 0.46,
+    "cell_padding_sites": 1,
+    "detail_route_end_iter": 16,
+    "hold_margin_ns": 0.2,
+    "antenna_margin_percent": 25,
+    "mapped_netlist_sha256": "24dc4e16a27f915006977643448ca98ca1664ae04202a5dd29cc7ed56a457912",
+    "macro_views_sha256": {
+      "lef": "f5389fa908c5876ef034c487b4363e755b3e13bf88ba924815c6fcea17965b92",
+      "gds": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7",
+      "model": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb",
+      "liberty_tt": "f36f91f35700d936c1c82aeaffed0084b938aceed60551588ae9a02cbd706f56",
+      "spice": "40ca6e140b45a85adfa0f70095bbf13d6270a79f0a30e3344f164cfc250afcf5"
+    },
+    "git_commit": "02d8844e79178bc3cad7760c8d035f0c4d6580ea",
+    "github_run_id": "48311414617"
+  },
+  "macro_corner": "TT 1.8 V 25 C / nominal RC only",
+  "qualified": false,
+  "checks": {
+    "router_drc": {
+      "status": "pass",
+      "evidence": {}
+    },
+    "timing_tt_nominal": {
+      "status": "pass",
+      "evidence": {
+        "wns_by_sense_ns": {
+          "setup": 14.9854,
+          "hold": 0.036
+        },
+        "tns_setup_hold_ns": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "constraint_coverage": {
+      "status": "pass",
+      "evidence": {
+        "unexplained": 0,
+        "explained": {
+          "inputs": [
+            "rst_n",
+            "uart_rst_n",
+            "uart_rx"
+          ],
+          "unclocked": [
+            "u_bus.u_sram.g_macro.u_mem.u_macro/clk1"
+          ],
+          "endpoints": [
+            "_27705_/D",
+            "_27707_/D",
+            "_27894_/D",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[0]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[1]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[2]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[3]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[4]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[5]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[6]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[7]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/csb1"
+          ]
+        },
+        "static_driver_check": "static-timing.log"
+      }
+    },
+    "cdc": {
+      "status": "pass",
+      "evidence": "cdc-summary.json"
+    },
+    "antenna": {
+      "status": "fail",
+      "failure": "OpenROAD antenna results (net/pin): ['15', '16']"
+    },
+    "streamout": {
+      "status": "pass",
+      "evidence": "b21693d713bbd130ff1b24712f9aa2e26c3040917c2499377b11034a831fea7d"
+    },
+    "layout_image": {
+      "status": "pass",
+      "evidence": "8c857b74044d8ef06272e2e64141f02cba9634bf1da52f113e543520fefc090f"
+    },
+    "deck_drc": {
+      "status": "fail",
+      "failure": "79522 geometry markers, including 79522 reproduced in the locked SRAM GDS and 0 unique to the assembly"
+    },
+    "lvs": {
+      "status": "fail",
+      "failure": "KLayout exit 1: Netlists don't match. The raw cross-reference marks soc_top Skipped and lists CONB_1, DIODE_2 and TAPVPWRVGND_1 as schematic-only."
+    },
+    "postroute_gls_1ps": {
+      "status": "pass",
+      "evidence": "gls-1ps/soc-smoke.vcd"
+    },
+    "postroute_gls_zero_delay": {
+      "status": "pass",
+      "evidence": "gls-zero-delay/soc-smoke.vcd"
+    }
+  },
+  "local_area_query_openroad_commit": "dcf36133a369abc8f3c5e5738cd4d82e4903c0e0",
+  "area_from_pinned_odb": {
+    "die_um2": 807500.0,
+    "core_um2": 734665.8528,
+    "standard_cells_um2": 176324.1088,
+    "macro_um2": 190712.55,
+    "filler_um2": 359025.584,
+    "standard_cells": 25749,
+    "fillers": 61590,
+    "cts_clock_buffers": 342
+  },
+  "deck_drc_origin": {
+    "assembled_markers": 79522,
+    "standalone_macro_markers": 79522,
+    "identical_hierarchical_markers": 79522,
+    "assembled_only_markers": 0,
+    "macro_only_markers": 0,
+    "assembled_by_rule": {
+      "'ct.4'": 264,
+      "'li.1'": 8524,
+      "'li.3'": 2082,
+      "'li.5'": 2,
+      "'m1.4'": 68650
+    }
+  },
+  "ci_exit_codes": [
+    "preflight pipeline=0 command=0 tee=0",
+    "firmware pipeline=0 command=0 tee=0",
+    "route pipeline=0 command=0 tee=0",
+    "signoff pipeline=2 command=2 tee=0",
+    "nix pipeline=1 nix=1 tee=0"
+  ]
+}
