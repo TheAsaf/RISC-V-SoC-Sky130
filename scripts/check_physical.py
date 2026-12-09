@@ -181,7 +181,8 @@ def inspect(directory):
     def gls(zero):
         netlist = required_file(directory / "routed.v")
         output = directory / ("gls-zero-delay" if zero else "gls-1ps")
-        simulate("route", views, zero_delay=zero, routed_netlist=netlist, output=output)
+        simulate("route", views, zero_delay=zero, routed_netlist=netlist, output=output,
+                 periods_ns=(config["system_period_ns"], config["uart_period_ns"]))
         return f"{output.name}/soc-smoke.vcd"
 
     for name, work in (("router_drc", routing), ("timing_tt_nominal", timing),

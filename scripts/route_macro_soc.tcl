@@ -30,6 +30,13 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
         check_power_grid -net VDD
         check_power_grid -net VSS
     }
+    if {[info exists ::env(PHASE6)]} {
+        set port_names {}
+        foreach term [[ord::get_db_block] getBTerms] { lappend port_names [$term getName] }
+        if {[llength $port_names] != [llength [lsort -unique $port_names]]} {
+            error "routed database contains duplicate top-level ports"
+        }
+    }
     write_db $report_dir/routed.odb
     write_def $report_dir/routed.def
     write_verilog $report_dir/routed.v

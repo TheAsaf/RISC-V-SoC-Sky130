@@ -1,12 +1,14 @@
 `timescale 1ns/1ps
-module soc_smoke_tb;
-    localparam integer UART_PERIOD_NS = 22;
+module soc_smoke_tb #(
+    parameter integer SYSTEM_PERIOD_NS = 20,
+    parameter integer UART_PERIOD_NS = 22
+);
     localparam integer BIT_NS = UART_PERIOD_NS * 434;
     reg clk = 0, uart_clk = 0, rst_n = 1, uart_rst_n = 1, uart_rx = 1;
     wire uart_tx, irq_out;
     integer irq_edges = 0;
-    always #10 clk = ~clk;
-    always #(UART_PERIOD_NS / 2) uart_clk = ~uart_clk;
+    always #(SYSTEM_PERIOD_NS / 2.0) clk = ~clk;
+    always #(UART_PERIOD_NS / 2.0) uart_clk = ~uart_clk;
     always @(posedge irq_out) if (rst_n) irq_edges = irq_edges + 1;
 
 `ifdef GLS_RTL
@@ -101,7 +103,7 @@ module soc_smoke_tb;
     end
 
     initial begin
-        #3000000;
+        #(320*BIT_NS);
         $fatal(1, "GLS watchdog expired, IRQ edges %0d", irq_edges);
     end
 endmodule
