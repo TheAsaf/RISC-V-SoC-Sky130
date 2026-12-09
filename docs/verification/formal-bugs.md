@@ -20,3 +20,7 @@ The directed replay compiled both designs with exit `0`. The original simulation
 [Original formal VCD](uart-w1c-original.vcd) · [CI for commit `57fa8bd6aebe226c1b395c6c8a635a4cd25cc9fe`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764) · [Logs and traces](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764/artifacts/16285952387)
 
 The final pinned run reproduced the original failure and passed the corrected proof. [Final verification run at commit `02d8844e79178bc3cad7760c8d035f0c4d6580ea`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414543) · [Raw logs, exit codes, JUnit and VCDs](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414543/artifacts/16289316574)
+
+![Original UART W1C counterexample from SMTBMC](../images/uart-w1c-counterexample.png)
+
+The two asserted signals at step 42 mark the simultaneous hardware event and software clear. At step 43 the readback bit is low. SMTBMC reports the sampled assertion failure at step 44. [Trace, replay and figure command](../portfolio.md#formal-counterexample)

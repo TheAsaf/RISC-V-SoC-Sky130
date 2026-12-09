@@ -1,12 +1,23 @@
 # DMA-enabled RISC-V SoC on Sky130
 
+![Sky130 SoC. Upper metal rendered from the routed physical baseline GDS](docs/images/phase6-candidate-layout.png)
+
+*Actual met3–met5 geometry from the 25 MHz system / 10 MHz UART physical baseline. The dashed outline is the SRAM. [Figure source and reproduction](docs/portfolio.md#routed-gds).*
+
 A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AHB-Lite fabric to connect the CPU and DMA to SRAM and an independently clocked UART.
 
 | Measured result | Evidence |
 |---|---|
-| Phase 5 verification reached 78/78 functional bins with seeds 1–64. PDR and bounded DMA progress checks passed. | [Verification CI and counterexample](docs/verification/formal-bugs.md) |
-| Phase 6 reached zero router DRC markers and passed setup, hold, CDC and both GLS modes at 25 MHz system / 10 MHz UART. The release gate remains open. | [Physical evidence and release status](docs/physical/timing-closure.md) |
-| On the matched Phase 3 `macro-reg` benchmark, a 256-byte DMA SRAM copy saved 3,717 CPU cycles without contention and 4,788 with contention. | [DMA contract and benchmark method](docs/spec/dma.md) |
+| **78/78 verification bins** across 64 seeds | [Coverage, proofs and replay commands](docs/verification/coverage.md) |
+| **4,788 CPU cycles saved** by DMA on a contended 256-byte SRAM copy | [Matched benchmark and DMA contract](docs/spec/dma.md) |
+| **+14.9854 ns setup**, **+0.0360 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/timing-closure.md#final-candidate-at-25-mhz-system--10-mhz-uart) |
+| **5,261 → 0 detailed-router markers** on the physical baseline | [Routing change and signoff findings](docs/physical/timing-closure.md#congestion-and-routing) |
+
+| Reviewer | Start here |
+|---|---|
+| RTL Design | [DMA registers, transfer scheduling and benchmark](docs/spec/dma.md) · [Mapped CDC schematic](docs/portfolio.md#mapped-schematic) |
+| Verification | [Original UART failure, corrected proof and waveform](docs/verification/formal-bugs.md) · [Verification matrix](docs/verification/coverage.md) |
+| Physical Design | [Layout, SRAM access, congestion and timing figures](docs/portfolio.md) · [Signoff closure evidence](docs/physical/signoff-closure.md) |
 
 ## Architecture
 
@@ -47,7 +58,11 @@ Matched Phase 3 `macro-reg` SRAM copies at a 50 MHz simulation clock include DMA
 
 ![VCD excerpt. CPU instruction fetches continue while DMA waits on the UART](docs/images/phase3-dma-overlap.png)
 
+*CPU fetches continue during the shaded UART wait. The DMA reasserts its AHB request when the peripheral is ready. [Trace and reproduction](docs/portfolio.md#dma-and-cdc-waveforms).*
+
 ![VCD excerpt. UART-only reset interrupts peripheral DMA and retains the committed prefix](docs/images/phase4-cdc-reset.png)
+
+*UART reset drops link readiness and aborts the peripheral transfer. The committed byte count remains available for software. [Trace and reproduction](docs/portfolio.md#dma-and-cdc-waveforms).*
 
 The reset waveform is from Phase 4 commit `7d2e489856acacc7a884b023c674378685101dd5`. [Phase 4 CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48254591016) · [Trace and CDC audit](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48254591016/artifacts/16261275353)
 
@@ -55,9 +70,7 @@ The reset waveform is from Phase 4 commit `7d2e489856acacc7a884b023c674378685101
 
 The `macro-reg` candidate closed routing and TT timing at 25 MHz system / 10 MHz UART. It passed the CDC constraint audit and the two post-route functional simulation modes. The measured die area is 0.8075 mm², including 0.1907 mm² for the SRAM. The matching reset path improved from −16.7960 ns to +32.7319 ns after buffering and upsizing. [Signoff report and timing case study](docs/physical/timing-closure.md) · [Pinned CI and raw artifacts](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617)
 
-![Met3–met5 shapes rendered from the routed Phase 6 candidate GDS](docs/images/phase6-candidate-layout.png)
-
-The release gate remains open on 79,522 layout-deck markers reproduced in the locked standalone SRAM GDS, an LVS mismatch, and antenna violations on 15 nets and 16 pins. The PPA sweep and `v2.0.0` depend on a clean signoff build. [SRAM move and congestion maps](docs/physical/timing-closure.md#congestion-and-routing) · [Candidate measurements and exit codes](docs/results/phase6-candidate.json)
+The physical baseline has open layout-deck DRC, LVS and antenna checks. The closure report tracks the replacement SRAM screen, full CDL comparison and targeted repair runs. The PPA sweep and `v2.0.0` depend on a clean signoff build. [Closure report](docs/physical/signoff-closure.md) · [Candidate measurements and exit codes](docs/results/phase6-candidate.json)
 
 ## Reproduce
 
