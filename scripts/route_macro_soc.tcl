@@ -10,9 +10,11 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
 } else {
     global_route {*}$grt_args
     write_db $report_dir/global.odb
-    detailed_route -output_drc $report_dir/drc.rpt -drc_report_iter_step 1 -droute_end_iter 12 -verbose 1
+    detailed_route -bottom_routing_layer met1 -top_routing_layer met4 \
+        -output_drc $report_dir/drc.rpt -drc_report_iter_step 1 \
+        -droute_end_iter 3 -or_seed 42 -verbose 1
     if {![design_is_routed]} { error "detailed route left signal nets open" }
-    puts "Router DRC report bytes: [file size $report_dir/drc.rpt]"
+    puts "Router DRC markers: [detailed_route_num_drvs]"
     write_db $report_dir/routed.odb
     write_def $report_dir/routed.def
     write_verilog $report_dir/routed.v

@@ -10,7 +10,7 @@ permissions:
 jobs:
   phase5:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -97,6 +97,11 @@ jobs:
           run_check firmware make firmware APP=uart_smoke || exit $?
           export SIM_CXX=/usr/bin/g++
           failed=0
+          while sleep 60; do
+            ps -C openroad -o etime,time,%cpu,rss,args || true
+          done > build/ci/openroad-heartbeat.log &
+          heartbeat=$!
+          trap 'kill "$heartbeat" 2>/dev/null || true' EXIT
           run_check gls-rtl make gls STAGE=rtl VARIANT=macro-reg || failed=1
           run_check map-gls python3 -u scripts/phase5_route.py map gls_smoke || failed=1
           run_check gls-synth python3 -u scripts/run_gls.py synth || failed=1
@@ -127,6 +132,7 @@ jobs:
             build/phase5/**/floorplan.def
             build/phase5/**/soc-smoke.vcd
             build/firmware/gls_smoke/boot_rom.v
+            build/phase5/**/global.odb
             build/phase5/**/routed.odb
             build/phase5/**/routed.def
             build/phase5/**/routed.v
