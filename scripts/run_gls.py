@@ -11,8 +11,10 @@ from preflight import linux_preflight, macro_views, required_file, tool
 from run_openlane import SC, run_logged, sc_view
 
 
-def simulate(stage, views):
-    output = BUILD / "gls_smoke" / f"gls-{stage}"
+def simulate(stage, views, *, zero_delay=False):
+    delay = "#0.001" if stage == "route" and not zero_delay else "#0"
+    suffix = "-zero-delay" if stage == "route" and zero_delay else ""
+    output = BUILD / "gls_smoke" / f"gls-{stage}{suffix}"
     output.mkdir(parents=True, exist_ok=True)
     sources = [ROOT / "tb/gls/soc_smoke_tb.v", views["model"]]
     defines = []
@@ -25,7 +27,9 @@ def simulate(stage, views):
             else:
                 sources.append((ROOT / "openlane/soc" / path.removeprefix("dir::")).resolve())
     else:
-        defines += ["-DFUNCTIONAL", "-DUNIT_DELAY=#0"]
+        # The PDK sequential UDPs need a nonzero update delay when the
+        # inserted clock tree propagates a clock edge over several delta cycles.
+        defines += ["-DFUNCTIONAL", f"-DUNIT_DELAY={delay}"]
         sources += [sc_view("verilog", "primitives.v"), sc_view("verilog", f"{SC}.v")]
         sources.append(BUILD / "gls_smoke" /
                        ("mapped/soc_top.v" if stage == "synth" else "route/routed.v"))
@@ -47,17 +51,22 @@ def simulate(stage, views):
     if not re.search(r"(?m)^PASS signature UVPCR,", log_path.read_text()):
         raise ValueError(f"missing terminal firmware signature for stage {stage}")
     if stage != "rtl":
-        print(f"PASS {stage}: zero-delay standard-cell GLS with functional OpenRAM model")
+        model = "zero-delay" if delay == "#0" else "1 ps sequential unit delay, no SDF"
+        print(f"PASS {stage}: standard-cell GLS ({model}) with functional OpenRAM model")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("rtl", "synth", "route"))
+    parser.add_argument("--zero-delay", action="store_true",
+                        help="diagnose delta-cycle behavior of the routed clock tree")
     args = parser.parse_args()
+    if args.zero_delay and args.stage != "route":
+        parser.error("--zero-delay is only needed for the route stage")
     try:
         linux_preflight()
         _, views = macro_views()
-        simulate(args.stage, views)
+        simulate(args.stage, views, zero_delay=args.zero_delay)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"FAIL GLS {args.stage}: {exc}", file=sys.stderr)
         return 1
