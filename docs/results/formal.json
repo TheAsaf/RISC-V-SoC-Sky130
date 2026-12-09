@@ -1,0 +1,100 @@
+[
+  {
+    "case": "uart_regs",
+    "mode": "prove",
+    "depth": 58,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "uart_regs",
+    "mode": "cover",
+    "depth": 58,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "sync_fifo",
+    "mode": "prove",
+    "depth": 24,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "sync_fifo",
+    "mode": "cover",
+    "depth": 24,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "async_fifo",
+    "mode": "prove",
+    "depth": 68,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "async_fifo",
+    "mode": "cover",
+    "depth": 68,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "ahbl_arbiter",
+    "mode": "prove",
+    "depth": 18,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "ahbl_arbiter",
+    "mode": "cover",
+    "depth": 18,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "apb",
+    "mode": "prove",
+    "depth": 12,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "apb",
+    "mode": "cover",
+    "depth": 12,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "dma",
+    "mode": "prove",
+    "depth": 24,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "dma",
+    "mode": "cover",
+    "depth": 24,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "dma_progress",
+    "mode": "bmc",
+    "depth": 16,
+    "result": "PASS",
+    "exit": 0
+  },
+  {
+    "case": "dma_progress",
+    "mode": "cover",
+    "depth": 16,
+    "result": "PASS",
+    "exit": 0
+  }
+]

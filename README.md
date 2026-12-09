@@ -1,18 +1,68 @@
-# RISC-V SoC on Sky130
+# DMA-enabled RISC-V SoC on Sky130
 
-A PicoRV32 RV32I core boots from a generated on-chip ROM and services a memory-mapped UART interrupt. The UART has independent eight-entry TX and RX FIFOs, optional parity and sticky error reporting. The project targets the Sky130 HD standard-cell library.
+A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AHB-Lite fabric to connect the CPU and DMA to SRAM and an independently clocked UART.
 
-- [Memory map, ROM boot and interrupt ABI](docs/spec/memory-map.md)
-- [UART registers and transaction semantics](docs/spec/uart.md)
-- [Pinned Linux implementation environment](openlane/soc/README.md)
-- [Upgrade plan](docs/upgrade-plan.md)
+| Measured result | Evidence |
+|---|---|
+| Phase 5 verification reached 78/78 functional bins with seeds 1–8. PDR and bounded DMA progress checks passed. | [Verification CI and counterexample](docs/verification/formal-bugs.md) |
+| Phase 6 detailed routing reached zero router DRC markers at the 25 MHz system / 10 MHz UART target. | [Physical evidence and release status](docs/physical/timing-closure.md) |
+| On the matched Phase 3 `macro-reg` benchmark, a 256-byte DMA SRAM copy saved 3,717 CPU cycles without contention and 4,788 with contention. | [DMA contract and benchmark method](docs/spec/dma.md) |
 
-```sh
-make firmware APP=uart_smoke
-make unit SUITE=uart
-make e2e TEST=cold-boot-uart MEM=ff-comb
-make e2e TEST=uart-irq-context MEM=ff-comb
-make legacy-regression
+## Architecture
+
+```mermaid
+flowchart TD
+    CPU["PicoRV32 · IRQ 3 UART, IRQ 4 DMA"] --> AHB["AHB-Lite · per-target round robin"]
+    DMA["DMA engine · byte/word transfers"] --> AHB
+    AHB --> ROM["8 KiB boot ROM"]
+    AHB --> RAM["1 KiB SRAM"]
+    AHB --> APB["AHB-Lite to APB bridge"]
+    APB --> DMA
+    APB --> REG["UART registers · system clock"]
+    DMA <-->|Byte streams| REG
+    REG <-->|Gray-pointer FIFOs and acknowledged crossings| UART["UART TX and RX · UART clock"]
 ```
 
-The firmware build requires bare-metal RISC-V GCC and objcopy. The directed simulation uses Icarus Verilog. The cold-boot tests drive reset and the UART pins, exercise startup with unknown and randomized SRAM, and check an interrupt return with live registers.
+| Address | Region |
+|---|---|
+| `0x0000_0000–0x0000_1fff` | Boot ROM |
+| `0x0001_0000–0x0001_03ff` | Byte-addressable SRAM |
+| `0x2000_0000–0x2000_000f` | UART TX, RX, status and control |
+| `0x2000_0100` | CPU sticky bus-fault status |
+| `0x2000_1000–0x2000_101f` | DMA control and status |
+
+The DMA supports SRAM-to-SRAM word copies, UART RX-to-SRAM byte transfers and SRAM-to-UART TX byte transfers. It waits for UART FIFO handshakes without holding the AHB-Lite fabric. UART-only reset aborts UART DMA and preserves its committed-byte count. SRAM-only copies continue during this reset. [Memory map and boot](docs/spec/memory-map.md) · [CDC and reset contract](docs/spec/cdc-reset.md)
+
+## Measured benchmarks
+
+Matched Phase 3 `macro-reg` SRAM copies at a 50 MHz simulation clock include DMA setup and completion overhead in the CPU cycle savings. The CSVs cover all three modes, CPU and DMA elapsed cycles, background work, throughput, and separate FIFO-commit and last-stop-bit timing for UART TX. [Phase 3 commit `e114ade` and CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48173299890) · [Bench logs and waveforms](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48173299890/artifacts/16223578144)
+
+| SRAM copy bytes | CPU cycles saved, quiet | CPU cycles saved, contended | DMA elapsed cycles, quiet / contended |
+|---|---:|---:|---:|
+| 16 | -483 | -432 | 921 / 921 |
+| 64 | 357 | 612 | 998 / 1,002 |
+| 256 | 3,717 | 4,788 | 1,382 / 1,424 |
+
+[Macro-reg benchmark CSV](docs/results/phase3-macro-reg-dma.csv) · [FF-reg benchmark CSV](docs/results/phase3-ff-reg-dma.csv)
+
+![VCD excerpt. CPU instruction fetches continue while DMA waits on the UART](docs/images/phase3-dma-overlap.png)
+
+![VCD excerpt. UART-only reset interrupts peripheral DMA and retains the committed prefix](docs/images/phase4-cdc-reset.png)
+
+The reset waveform is from Phase 4 commit `7d2e489856acacc7a884b023c674378685101dd5`. [Phase 4 CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48254591016) · [Trace and CDC audit](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48254591016/artifacts/16261275353)
+
+## Reproduce
+
+Use the locked OpenLane Nix environment, Sky130A revision and RV32 toolchain. [Setup and PDK instructions](openlane/soc/README.md) · [Upgrade plan](docs/upgrade-plan.md)
+
+```sh
+make preflight PROFILE=physical-linux
+make reproduce-bug BUG=uart-rx-read-arrival
+make formal
+make coverage-check SEEDS=8
+make bench SUITE=dma MEM=macro-reg
+make gls STAGE=route VARIANT=macro-reg
+make firmware APP=gls_smoke
+python3 scripts/phase6_physical.py
+make check-physical VARIANT=macro-reg PROFILE=release
+```
