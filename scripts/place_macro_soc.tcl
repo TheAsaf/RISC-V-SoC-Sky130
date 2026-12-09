@@ -84,9 +84,6 @@ if {[info exists ::env(PHASE6)]} {
     verify_cdc_edges $direct_edges
     # Antenna repair may attach a diode in parallel to a preserved net.
     foreach pin $direct_pins { unset_dont_touch [get_nets -of_objects $pin] }
-    # Rebuild the physical grid on the legalized cells and updated row boundaries.
-    pdngen -ripup
-    pdngen
     global_connect
     write_db $::env(CDC_OUT)/placed-power.odb
     check_power_grid -net VDD

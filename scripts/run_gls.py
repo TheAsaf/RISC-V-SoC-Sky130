@@ -11,7 +11,8 @@ from preflight import linux_preflight, macro_views, required_file, tool
 from run_openlane import SC, run_logged, sc_view
 
 
-def simulate(stage, views, *, zero_delay=False, routed_netlist=None, output=None):
+def simulate(stage, views, *, zero_delay=False, routed_netlist=None, output=None,
+             periods_ns=None):
     delay = "#0.001" if stage == "route" and not zero_delay else "#0"
     suffix = "-zero-delay" if stage == "route" and zero_delay else ""
     output = output or BUILD / "gls_smoke" / f"gls-{stage}{suffix}"
@@ -34,6 +35,11 @@ def simulate(stage, views, *, zero_delay=False, routed_netlist=None, output=None
         netlist = routed_netlist if stage == "route" else None
         sources.append(netlist or BUILD / "gls_smoke" /
                        ("mapped/soc_top.v" if stage == "synth" else "route/routed.v"))
+    if periods_ns is not None:
+        system_period, uart_period = periods_ns
+        defines += [f"-Psoc_smoke_tb.SYSTEM_PERIOD_NS={system_period}",
+                    f"-Psoc_smoke_tb.UART_PERIOD_NS={uart_period}"]
+        print(f"GLS test clocks: system {system_period} ns, UART {uart_period} ns", flush=True)
     executable = output / "soc-smoke"
     run_logged([tool("iverilog"), "-g2012", "-s", "soc_smoke_tb", "-o", executable,
                 *defines, *(required_file(path) for path in sources)], output / "compile.log")
