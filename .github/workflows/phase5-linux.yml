@@ -107,6 +107,8 @@ jobs:
           run_check gls-synth python3 -u scripts/run_gls.py synth || failed=1
           if run_check route-comparison python3 -u scripts/phase5_route.py compare gls_smoke --reuse-map; then
             run_check gls-route python3 -u scripts/run_gls.py route || failed=1
+            run_check gls-route-zero-delay python3 -u scripts/run_gls.py route --zero-delay ||
+              echo "Zero-delay clock-tree diagnostic failed. See the waveform and simulator log."
           else
             failed=1
           fi
@@ -137,3 +139,4 @@ jobs:
             build/phase5/**/routed.def
             build/phase5/**/routed.v
             build/phase5/**/drc.rpt
+            build/phase5/**/drc.rpt-*.rpt
