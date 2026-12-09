@@ -1,0 +1,33 @@
+Magic 8.3.623 and Netgen 1.5.316, native diagnostic
+GDS: pinned 02d8844e79178bc3cad7760c8d035f0c4d6580ea, CI 48311414617
+Reference: OpenROAD CDL with -include_fillers, Sky130 HD SPICE, locked SRAM SPICE
+
+sky130_fd_sc_hd__o32ai_4 (1)               |sky130_fd_sc_hd__o32ai_4 (1)
+sky130_fd_sc_hd__nor3b_4 (5)               |sky130_fd_sc_hd__nor3b_4 (5)
+sky130_fd_sc_hd__o311ai_2 (4)              |sky130_fd_sc_hd__o311ai_2 (4)
+sky130_fd_sc_hd__a2bb2oi_4 (2)             |sky130_fd_sc_hd__a2bb2oi_4 (2)
+sky130_fd_sc_hd__or3b_1 (2)                |sky130_fd_sc_hd__or3b_1 (2)
+sky130_fd_sc_hd__o32ai_2 (1)               |sky130_fd_sc_hd__o32ai_2 (1)
+sky130_fd_sc_hd__and4_4 (1)                |sky130_fd_sc_hd__and4_4 (1)
+Number of devices: 17306                   |Number of devices: 17306
+Number of nets: 17208                      |Number of nets: 17208
+---------------------------------------------------------------------------------------
+Netlists match uniquely.
+
+Subcircuit pins:
+Circuit 1: soc_top                         |Circuit 2: soc_top
+-------------------------------------------|-------------------------------------------
+uart_rx                                    |uart_rx
+irq_out                                    |irq_out
+uart_tx                                    |uart_tx
+VSS                                        |VSS
+VDD                                        |VDD
+uart_rst_n                                 |uart_rst_n
+rst_n                                      |rst_n
+clk                                        |clk
+uart_clk                                   |uart_clk
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes soc_top and soc_top are equivalent.
+
+Final result: Circuits match uniquely.

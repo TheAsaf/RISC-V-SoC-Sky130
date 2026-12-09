@@ -2,13 +2,15 @@ name: Phase 6 checkpoint verification
 
 on:
   push:
-    branches: [phase-6/signoff]
+    branches: [phase-6/signoff, phase-6/closure]
     paths:
       - '.github/workflows/phase6-checkpoint.yml'
       - 'scripts/replay_phase6.tcl'
       - 'scripts/phase6_physical.py'
       - 'scripts/report_phase6.tcl'
       - 'scripts/check_physical.py'
+      - 'scripts/close_antenna.py'
+      - 'scripts/route_antenna_checkpoint.tcl'
   workflow_dispatch:
 
 permissions:
@@ -39,14 +41,28 @@ jobs:
 
       - uses: cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99 # v31.10.0
 
-      - name: Download the first pinned zero-router-DRC checkpoint
+      - name: Download the pinned routed checkpoint
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build/phase6
-          gh run download 48303574821 -n phase6-linux-evidence -D build/checkpoint
+          source_run=48303574821
+          if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
+            source_run=48376060205
+            gh run watch "$source_run" --interval 30
+          fi
+          gh run download "$source_run" -n phase6-linux-evidence -D build/checkpoint
           mv build/checkpoint/phase6/macro-reg build/phase6/macro-reg
-          mv build/phase6/macro-reg/openroad.log build/phase6/macro-reg/implementation.log
+          cp build/phase6/macro-reg/openroad.log build/phase6/macro-reg/implementation.log
+          if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("build/phase6/macro-reg/configuration.json").read_text())
+          assert config["git_commit"] == "f98406817e0f1426a60834e6e91870955ae62b40"
+          assert str(config["github_run_id"]) == "48376060205"
+          PY
+          fi
 
       - name: Install the pinned Sky130 PDK
         env:
@@ -92,8 +108,17 @@ jobs:
           }
 
           run_check preflight make preflight PROFILE=physical-linux || exit $?
-          run_check timing-replay python3 -u scripts/phase6_physical.py --checkpoint build/phase6/macro-reg || failed=1
-          run_check signoff make check-physical VARIANT=macro-reg PROFILE=release || failed=1
+          failed=0
+          candidate=build/phase6/macro-reg
+          if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
+            run_check antenna-repair python3 -u scripts/close_antenna.py --build "$candidate" --passes 3 || true
+            if [ -s "$candidate/implementation-directory.txt" ]; then
+              candidate=$(cat "$candidate/implementation-directory.txt")
+            fi
+          else
+            run_check timing-replay python3 -u scripts/phase6_physical.py --checkpoint "$candidate" || failed=1
+          fi
+          run_check signoff python3 -u scripts/check_physical.py --build "$candidate" || failed=1
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
@@ -122,6 +147,9 @@ jobs:
             build/phase6/**/*.lyrdb
             build/phase6/**/*.lvsdb
             build/phase6/**/*.cdl
+            build/phase6/**/*.spice
+            build/phase6/**/*.cir
+            build/phase6/**/*.tsv
             build/phase6/**/*.sdc
             build/phase5/**/synth.log
             build/phase5/**/soc_top.v

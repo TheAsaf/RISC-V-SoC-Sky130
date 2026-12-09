@@ -81,6 +81,7 @@ def environment(directory, config, macro, views):
         SKY130_MAP=str(required_file(kl / "tech/sky130A.map")),
         SKY130_SC_GDS=str(sc_view("gds", f"{SC}.gds")),
         SKY130_SC_CDL=str(sc_view("cdl", f"{SC}.cdl")),
+        SKY130_SC_SPICE=str(sc_view("spice", f"{SC}.spice")),
         SRAM_GDS=str(views["gds"]), SRAM_SPICE=str(views["spice"]),
     )
     return env, kl
@@ -168,9 +169,43 @@ def inspect(directory):
                              f"and {distribution['assembled_only_markers']} unique to the assembly")
         return {"markers": count, "deck_sha256": sha256(deck), "scope": "BEOL and off-grid, includes SRAM GDS"}
 
-    def lvs():
+    def lvs_reference():
         required_file(gds)
         run("export", [tool("openroad"), "-no_init", "-exit", "scripts/export_phase6.tcl"])
+        return sha256(required_file(directory / "schematic-top.cdl"))
+
+    def lvs():
+        required_file(gds)
+        reference = directory / "schematic-netgen.spice"
+        assemble_reference(required_file(directory / "schematic-top.spice"),
+                           Path(env["SKY130_SC_SPICE"]), views["spice"], reference)
+        sky = sky130_root()
+        rcfile = required_file(sky / "libs.tech/magic/sky130A.magicrc")
+        setup = required_file(sky / "libs.tech/netgen/sky130A_setup.tcl")
+        work = directory / "magic-lvs"
+        work.mkdir(exist_ok=True)
+        extracted = work / "extracted.spice"
+        extracted.unlink(missing_ok=True)
+        run_logged([tool("magic"), "-dnull", "-noconsole", "-rcfile", rcfile,
+                    ROOT / "scripts/extract_phase6_lvs.tcl"],
+                   directory / "magic-extraction.log", {**env, "PHASE6_GDS": str(gds)}, cwd=work)
+        required_file(extracted)
+        report = directory / "netgen-lvs.rpt"
+        report.unlink(missing_ok=True)
+        run("netgen", [tool("netgen"), "-batch", "lvs", f"{extracted} soc_top",
+                       f"{reference} soc_top", setup, report])
+        text = required_file(report).read_text()
+        final = re.findall(r"(?m)^Final result:\s*(.*)$", text)
+        top = re.search(r"(?im)^Circuit 1: soc_top\s*\|Circuit 2: soc_top\s*$", text)
+        if not top or len(final) != 1 or not re.fullmatch(
+                r"(?:Circuits|Netlists) match (?:uniquely|with \d+ symmetries)\.", final[0].strip()):
+            raise ValueError(f"Netgen exit 0, soc_top signoff result {final}. See netgen-lvs.rpt")
+        return {"scope": "Magic full GDS extraction against transistor-level HD and SRAM SPICE",
+                "reference_sha256": sha256(reference), "setup_sha256": sha256(setup),
+                "tool_exit_codes": {"magic": 0, "netgen": 0}}
+
+    def klayout_lvs():
+        required_file(gds)
         deck = required_file(kl / "lvs/sky130.lvs")
         reference = directory / "schematic.cdl"
         assemble_reference(required_file(directory / "schematic-top.cdl"),
@@ -179,6 +214,7 @@ def inspect(directory):
                     "-rd", f"schematic={reference}", "-rd", "schematic_simplify=true",
                     "-rd", "top_lvl_pins=true", "-rd", "lvs_sub=VSS",
                     "-rd", f"report={directory / 'lvs.lvsdb'}",
+                    "-rd", f"target_netlist={directory / 'klayout-extracted.cir'}",
                     "-rd", "thr=4"])
         if "Congratulations! Netlists match." not in required_file(directory / "lvs.log").read_text():
             raise ValueError("Sky130 LVS deck did not report a match. See lvs.log")
@@ -195,7 +231,8 @@ def inspect(directory):
 
     for name, work in (("router_drc", routing), ("timing_tt_nominal", timing),
                        ("constraint_coverage", constraint_coverage), ("cdc", cdc), ("antenna", antenna),
-                       ("streamout", stream), ("layout_image", layout), ("deck_drc", geometry), ("lvs", lvs),
+                       ("streamout", stream), ("layout_image", layout), ("deck_drc", geometry),
+                       ("lvs_reference", lvs_reference), ("lvs", lvs),
                        ("postroute_gls_1ps", lambda: gls(False)), ("postroute_gls_zero_delay", lambda: gls(True))):
         check(name, work)
     report = {
@@ -206,6 +243,9 @@ def inspect(directory):
         "checks": results,
         "qualified": all(r["status"] == "pass" for r in results.values()),
     }
+    check("klayout_lvs", klayout_lvs)
+    report["checks"] = {name: result for name, result in results.items() if name != "klayout_lvs"}
+    report["diagnostics"] = {"klayout_lvs": results["klayout_lvs"]}
     (directory / "signoff.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["qualified"] else 1
 

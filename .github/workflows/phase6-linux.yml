@@ -2,7 +2,7 @@ name: Phase 6 macro implementation
 
 on:
   push:
-    branches: [phase-6/signoff, phase-6/closure]
+    branches: [phase-6/signoff]
     paths:
       - 'rtl/**'
       - 'firmware/**'
@@ -146,6 +146,8 @@ jobs:
             build/phase6/**/*.lyrdb
             build/phase6/**/*.lvsdb
             build/phase6/**/*.cdl
+            build/phase6/**/*.spice
+            build/phase6/**/*.cir
             build/phase6/**/*.sdc
             build/phase5/**/synth.log
             build/phase5/**/soc_top.v
