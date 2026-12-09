@@ -5,6 +5,15 @@ extract_parasitics -ext_model_file $::env(CDC_RCX_RULES)
 write_spef $out/routed.spef
 read_spef $out/routed.spef
 set_propagated_clock [all_clocks]
+# Preserve the exact named path from the first 25 MHz routed checkpoint.
+set launch [get_pins -quiet _27893_/Q]
+set capture [get_pins -quiet _27526_/D]
+if {[llength $launch] == 1 && [llength $capture] == 1} {
+    foreach sense {max min} {
+        report_checks -from $launch -to $capture -path_delay $sense -format full_clock_expanded \
+            -fields {slew cap fanout input_pins} -digits 4 > $out/timing-case-$sense.rpt
+    }
+}
 write_sdc $out/active.sdc
 report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} -group_count 5 -digits 4 > $out/setup.rpt
 report_checks -path_delay min -format full_clock_expanded -fields {slew cap fanout input_pins} -group_count 5 -digits 4 > $out/hold.rpt
