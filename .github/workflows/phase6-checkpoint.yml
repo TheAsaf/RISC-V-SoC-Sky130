@@ -3,7 +3,12 @@ name: Phase 6 checkpoint verification
 on:
   push:
     branches: [phase-6/signoff]
-    paths: ['.github/workflows/phase6-checkpoint.yml']
+    paths:
+      - '.github/workflows/phase6-checkpoint.yml'
+      - 'scripts/replay_phase6.tcl'
+      - 'scripts/phase6_physical.py'
+      - 'scripts/report_phase6.tcl'
+      - 'scripts/check_physical.py'
   workflow_dispatch:
 
 permissions:
