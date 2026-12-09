@@ -35,6 +35,9 @@ detailed_placement
 check_placement
 if {[info exists ::env(PHASE6)]} {
     set out $::env(CDC_OUT)
+    # Probe buffers have met3–met5 supply pins outside their row rails.
+    # The core grid powers standard-cell buffers through their met1 pins.
+    set_dont_use [get_lib_cells */sky130_fd_sc_hd__probe*]
     estimate_parasitics -placement
     report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
         -group_count 5 > $out/placement-before-repair.rpt
