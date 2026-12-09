@@ -4,9 +4,9 @@ The figures use measured tool output. The links identify the tested RTL, firmwar
 
 ## Routed GDS
 
-![Upper metal of the routed SoC and SRAM outline](images/phase6-candidate-layout.png)
+![Upper metal of the routed SoC and SRAM outline](images/phase6-closure-layout.png)
 
-The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. The 25 MHz system / 10 MHz UART baseline passed routed timing and GLS at TT nominal RC. Full signoff findings appear in the closure report. [Tested commit `02d8844`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/02d8844e79178bc3cad7760c8d035f0c4d6580ea) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617/artifacts/16291873902) · [Closure report](physical/signoff-closure.md)
+The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. The pinned 25 MHz system / 10 MHz UART closure route passed timing and GLS at TT nominal RC. Full signoff findings appear in the closure report. [Tested commit `f984068`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/f98406817e0f1426a60834e6e91870955ae62b40) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048) · [Closure report](physical/signoff-closure.md)
 
 ```sh
 SIGNOFF_BUILD="$PWD/physical-artifact/phase6/macro-reg" \

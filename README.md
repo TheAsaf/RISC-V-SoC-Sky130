@@ -1,8 +1,8 @@
 # DMA-enabled RISC-V SoC on Sky130
 
-![Sky130 SoC. Upper metal rendered from the routed physical baseline GDS](docs/images/phase6-candidate-layout.png)
+![Sky130 SoC. Upper metal rendered from the pinned closure GDS](docs/images/phase6-closure-layout.png)
 
-*Actual met3–met5 geometry from the 25 MHz system / 10 MHz UART physical baseline. The dashed outline is the SRAM. [Figure source and reproduction](docs/portfolio.md#routed-gds).*
+*Actual met3–met5 geometry from the pinned 25 MHz system / 10 MHz UART closure route. The dashed outline is the SRAM. [Figure source and reproduction](docs/portfolio.md#routed-gds).*
 
 A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AHB-Lite fabric to connect the CPU and DMA to SRAM and an independently clocked UART.
 
@@ -10,7 +10,7 @@ A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AH
 |---|---|
 | **78/78 verification bins** across 64 seeds | [Coverage, proofs and replay commands](docs/verification/coverage.md) |
 | **4,788 CPU cycles saved** by DMA on a contended 256-byte SRAM copy | [Matched benchmark and DMA contract](docs/spec/dma.md) |
-| **+14.9854 ns setup**, **+0.0360 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/timing-closure.md#final-candidate-at-25-mhz-system--10-mhz-uart) |
+| **+15.3113 ns setup**, **+0.1043 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/signoff-closure.md#antenna) |
 | **5,261 → 0 detailed-router markers** on the physical baseline | [Routing change and signoff findings](docs/physical/timing-closure.md#congestion-and-routing) |
 
 | Reviewer | Start here |

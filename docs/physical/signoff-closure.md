@@ -45,7 +45,7 @@ On a native replay of the baseline GDS, the complete reference made the tie disc
 
 The baseline report identifies 15 violating nets and 16 gate pins after detailed routing. It includes a met2 side-area ratio of 1008.51 with a 400 limit at `_14947_/A2`. Global-route estimates missed those violations. The closure run verifies that each measured sink still belongs to its original net, adds a parallel diode near that sink, legalizes the cells and reroutes. It runs the antenna check on the resulting detailed-route geometry.
 
-The first pinned reroute passed router DRC, both GLS modes, CDC, setup at +15.3113 ns and hold at +0.1043 ns. It cleared all 16 original violating pins. It reported 29 violating net names and 42 pins after rerouting, including two of the original net names at different sinks. The layout deck still reported 79,522 SRAM markers. The KLayout comparison failed on that run. The raw stage exits were preflight 0, firmware 0, route 0, signoff 2 and SRAM audit 0. Every `tee` returned 0. [Pinned route and exit codes](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048)
+The first pinned reroute passed router DRC, both GLS modes, CDC, setup at +15.3113 ns and hold at +0.1043 ns. It cleared all 16 original violating pins. It reported 29 violating net names and 42 pins after rerouting, including two of the original net names at different sinks. The layout deck still reported 79,522 SRAM markers. The KLayout comparison failed on that run. The raw stage exits were preflight 0, firmware 0, route 0, signoff 2 and SRAM audit 0. Every `tee` returned 0. [Pinned route and exit codes](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048) · [Configuration, hashes and structured results](../results/phase6-targeted-candidate.json)
 
 In the native OpenROAD diagnostic, the baseline global ODB was rerouted with the original 16 sinks protected. The route had zero router DRC markers and none of the original 15 violating nets. It reported 43 different violating nets and 62 pins. Two further passes placed diodes at the newly measured sinks and reduced the result first to 14 nets and 20 pins, then to 6 nets and 8 pins. A fourth pass removed the eight targets but introduced 15 other violating nets and 19 pins. Router DRC remained zero. These runs used a different router version. Applying OpenROAD's post-detailed-route antenna repair to the native 6-net checkpoint inserted 56 diodes and reached **0 net and 0 pin violations** with zero router DRC markers. After cleanup and fillers, the same route met setup at **+15.3008 ns** and hold at **+0.1393 ns**, with zero TNS. The pinned flow retains the strongest checkpoint across its measured-target passes and supports a subsequent post-detailed repair.
 
@@ -57,7 +57,7 @@ python3 scripts/close_antenna.py --build build/phase6/macro-reg
 python3 scripts/check_physical.py --build "$(cat build/phase6/macro-reg/implementation-directory.txt)"
 ```
 
-[Checkpoint verification CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818)
+[Targeted checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818) · [Post-detailed checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663)
 
 ## Release gate
 
