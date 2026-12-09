@@ -103,6 +103,7 @@ def validate_reports(log, sdc, *, routed=False):
         placements = dict(re.findall(r"(?m)^CDC_PLACED (\S+) .* stage_spacing_um=([.0-9]+)$", report))
         if len(placements) != 29:
             raise ValueError(f"expected 29 physically placed and wired synchronizers, found {len(placements)}")
+        summary["routing_scope"] = "synchronizer data nets on the placed SoC"
         summary["stage_spacing_um"] = {name: float(distance) for name, distance in placements.items()}
     (log.parent / "cdc-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
