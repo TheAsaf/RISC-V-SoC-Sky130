@@ -101,6 +101,7 @@ module cdc_reset_dma_tb;
             $fatal(1,"SRAM DMA failed to progress during UART-only reset");
         uart_rst_n=1;
         wait (completed==0);
+        $display("COV reset 1 0");
         $display("METRIC m2m_commits_while_uart_offline=%0d",copy_offline_progress);
 
         wait (phase==1 && rx_stalled);
@@ -119,6 +120,8 @@ module cdc_reset_dma_tb;
         wait (completed==1 && rx_armed);
         if (dut.u_apb.u_uart.irq || !dut.u_apb.u_uart.rx_empty)
             $fatal(1,"fragment appeared in recovered RX queue");
+
+        $display("COV reset 1 1");
 
         wait (phase==2 && serial_busy && tx_stalled && committed==9 && !tx);
         @(negedge uart_clk); pause_uart=1;
@@ -144,6 +147,7 @@ module cdc_reset_dma_tb;
         wait (pass);
         if (completed!=4 || !dut.tx_idle || dma_irq || !link_ready)
             $fatal(1,"post-reset TX did not finish cleanly");
+        $display("COV reset 1 2");
         $display("METRIC rx_abort_prefix=3 tx_abort_prefix=9 rx_abort_sys_cycles=%0d tx_abort_sys_cycles=%0d",
                  rx_abort_cycles,tx_abort_cycles);
         $display("PASS: UART-only reset, committed DMA prefixes, SRAM DMA continuity, paused clock and clean UART retry");

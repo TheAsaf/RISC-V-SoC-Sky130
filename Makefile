@@ -89,3 +89,8 @@ formal:
 reproduce-bug:
 	@test "$(BUG)" = uart-rx-read-arrival
 	$(PYTHON) scripts/verify_phase5.py replay
+
+SEEDS ?= 8
+.PHONY: coverage-check
+coverage-check:
+	$(PYTHON) scripts/collect_coverage.py --seeds "$(SEEDS)"

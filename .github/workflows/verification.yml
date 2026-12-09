@@ -6,6 +6,8 @@ on:
     paths: ['formal/**', 'tb/**', 'scripts/verify_phase5.py', 'scripts/collect_coverage.py', 'Makefile', '.github/workflows/verification.yml']
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "13 2 * * *"
 
 permissions:
   contents: read
@@ -110,6 +112,15 @@ jobs:
           run_check replay make reproduce-bug || failed=1
           run_check proof make formal || failed=1
           run_check formal-counterexample python3 scripts/verify_phase5.py formal-counterexample || failed=1
+          seeds=8
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then seeds=64; fi
+          run_check coverage make coverage-check "SEEDS=$seeds" || failed=1
+          for test in uart bus cdc dma; do
+            run_check "unit-$test" make unit "SUITE=$test" || failed=1
+          done
+          for test in cold-boot-uart uart-irq-context dma-all-modes; do
+            run_check "$test" make e2e "TEST=$test" MEM=macro-reg || failed=1
+          done
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
@@ -124,6 +135,9 @@ jobs:
           if-no-files-found: warn
           path: |
             build/ci/
+            build/phase5/coverage/*.log
+            build/phase5/coverage/*.json
+            build/phase5/coverage/*.xml
             build/phase5/verification/**/*.log
             build/phase5/verification/**/*.vcd
             build/phase5/verification/**/*.sby
