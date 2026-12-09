@@ -10,9 +10,11 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
 } else {
     global_route {*}$grt_args
     write_db $report_dir/global.odb
+    set iterations 3
+    if {[info exists ::env(PHASE6)]} { set iterations $::env(DETAIL_ROUTE_END_ITER) }
     detailed_route -bottom_routing_layer met1 -top_routing_layer met4 \
         -output_drc $report_dir/drc.rpt -drc_report_iter_step 1 \
-        -droute_end_iter 3 -or_seed 42 -verbose 1
+        -droute_end_iter $iterations -or_seed 42 -verbose 1
     puts "Router DRC markers: [detailed_route_num_drvs]"
     write_db $report_dir/routed.odb
     write_def $report_dir/routed.def
@@ -32,4 +34,5 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
         error "detailed routing did not wire all multi-terminal signal nets: $unrouted"
     }
     puts "PASS full macro-reg detailed route"
+    if {[info exists ::env(PHASE6)]} { source scripts/report_phase6.tcl }
 }
