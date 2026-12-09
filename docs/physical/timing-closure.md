@@ -28,6 +28,26 @@ The pinned replay measured setup worst slack of **−16.7960 ns**, setup TNS of 
 
 The area values come from the pinned routed OpenDB’s instance masters. The GDS render uses real shapes on met3–met5 and denotes the macro outline.
 
+## Reset fanout case study
+
+The first routed design’s worst setup path launched at `_27893_/Q`, which drives the CPU-domain synchronized reset, and arrived at `_27526_/D`. Its launch output drove 610 loads. Buffering and upsizing lowered the direct fanout to seven. The launch cell changed from `dfrtp_1` to `dfrtp_4`. Both designs used the same mapped RTL netlist, 40 ns system clock, 100 ns UART clock and TT/nominal parasitics. The route recipes also differ in tap/endcap placement and antenna repair.
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Same-path setup slack | −16.7960 ns | +32.7465 ns |
+| Same-path hold slack | +10.5209 ns | +1.4831 ns |
+| Same-path propagated data arrival | 57.7750 ns | 8.5452 ns |
+| Same-path required time | 40.9791 ns | 41.2916 ns |
+| Cell arc delay including clock-to-Q | 55.5442 ns | 6.6983 ns |
+| Data interconnect delay | 0.8705 ns | 0.3087 ns |
+| Design setup worst slack | −16.7960 ns | +15.1523 ns |
+| Design hold worst slack | +0.1501 ns | +0.0688 ns |
+| Non-filler standard-cell master area | 146,112.6 µm² | 175,614.7 µm² |
+
+The per-path reports were replayed with OpenSTA against the two pinned routed databases and their SPEFs. Cell and interconnect values are sums of the reported data-path increments after the launch clock arrives. The added non-filler area includes repair buffers, taps, endcaps and antenna diodes. The repair inserted no pipeline stages. The routed design’s setup and hold TNS both reached zero. [Before setup](evidence/reset-before-setup.rpt) · [Before hold](evidence/reset-before-hold.rpt) · [After setup](evidence/reset-after-setup.rpt) · [After hold](evidence/reset-after-hold.rpt) · [Matched timing and area CSV](../results/phase6-timing-comparison.csv)
+
+The repair run also passed the CDC audit and detailed-router DRC, and retained nine extracted antenna violations. Its first netlist export produced duplicate VDD/VSS declarations during PDN regeneration, so the GLS compiler exited `2` on this checkpoint. The route recipe now avoids the duplicate power ports. [Timing-repair run](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592119) · [Raw repair and signoff evidence](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592119/artifacts/16288477682)
+
 Router DRC, extracted setup and hold, standalone layout-deck DRC, LVS, antenna, CDC and GLS each have separate acceptance criteria. The release gate requires a single implementation that passes them together. The rest of the PPA sweep follows that gate.
 
 ```sh
