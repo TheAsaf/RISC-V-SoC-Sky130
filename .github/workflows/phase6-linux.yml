@@ -11,6 +11,9 @@ on:
       - 'scripts/*tcl'
       - 'scripts/phase*_physical.py'
       - 'scripts/run_gls.py'
+      - 'scripts/check_physical.py'
+      - 'scripts/streamout_phase6.py'
+      - 'scripts/render_klayout.py'
       - 'tb/gls/**'
       - '.github/workflows/phase6-linux.yml'
 
@@ -105,7 +108,14 @@ jobs:
 
           run_check preflight make preflight PROFILE=physical-linux || exit $?
           run_check firmware make firmware APP=gls_smoke || exit $?
-          run_check route python3 -u scripts/phase6_physical.py || exit $?
+          run_check route python3 -u scripts/phase6_physical.py || failed=1
+          if [ -s build/phase6/macro-reg/routed.odb ]; then
+            run_check signoff make check-physical VARIANT=macro-reg PROFILE=release || failed=1
+          else
+            echo "Physical checks blocked before a routed ODB could be written"
+            failed=1
+          fi
+          exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
           printf 'nix pipeline=%s nix=%s tee=%s\n' "${nix_status[@]}" | tee -a build/ci/exit-codes.txt
@@ -119,7 +129,21 @@ jobs:
           if-no-files-found: warn
           path: |
             build/ci/
-            build/phase6/
+            build/phase6/**/*.log
+            build/phase6/**/*.rpt
+            build/phase6/**/*.json
+            build/phase6/**/*.odb
+            build/phase6/**/*.def
+            build/phase6/**/*.gds
+            build/phase6/**/*.v
+            build/phase6/**/*.spef
+            build/phase6/**/*.vcd
+            build/phase6/**/*.guide
+            build/phase6/**/*.png
+            build/phase6/**/*.lyrdb
+            build/phase6/**/*.lvsdb
+            build/phase6/**/*.cdl
+            build/phase6/**/*.sdc
             build/phase5/**/synth.log
             build/phase5/**/soc_top.v
             build/firmware/gls_smoke/boot_rom.v

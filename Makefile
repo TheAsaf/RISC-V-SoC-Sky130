@@ -94,3 +94,8 @@ SEEDS ?= 8
 .PHONY: coverage-check
 coverage-check:
 	$(PYTHON) scripts/collect_coverage.py --seeds "$(SEEDS)"
+
+.PHONY: check-physical
+check-physical:
+	@test "$(VARIANT)" = macro-reg && test "$(PROFILE)" = release
+	$(PYTHON) scripts/check_physical.py

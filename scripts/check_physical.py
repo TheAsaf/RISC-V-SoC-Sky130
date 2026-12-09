@@ -1,0 +1,177 @@
+"""Run independent physical checks and report release eligibility."""
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from xml.etree import ElementTree
+
+from check_cdc_constraints import timing_environment, validate_reports
+from phase6_physical import BUILD
+from preflight import ROOT, linux_preflight, macro_views, required_file, sha256, sky130_root, tool
+from run_gls import simulate
+from run_openlane import SC, run_logged, sc_view
+
+
+def drc_markers(report):
+    text = report.read_text()
+    pattern = r"violation type: ([^\n]+)\n\s*srcs: ([^\n]*)\n\s*bbox = .* on Layer (\S+)"
+    markers = re.findall(pattern, text)
+    if (text.strip() and not markers) or len(markers) != text.count("violation type:"):
+        raise ValueError(f"unrecognized detailed-router DRC report {report}")
+    return dict(Counter(f"{name} {layer}" for name, _, layer in markers))
+
+
+def report_slack(path):
+    text = required_file(path).read_text()
+    matches = re.findall(r"(?m)^\s*(-?\d+\.\d+)\s+slack \((MET|VIOLATED)\)", text)
+    if not matches:
+        raise ValueError(f"missing constrained timing paths in {path}")
+    return min(float(number) for number, _ in matches)
+
+
+def environment(directory, config, macro, views):
+    sky = sky130_root()
+    kl = sky / "libs.tech/klayout"
+    env = timing_environment({"CLOCK_PERIOD": config["system_period_ns"]}, directory, views)
+    env.update(
+        QT_QPA_PLATFORM="offscreen", SIGNOFF_BUILD=str(directory),
+        UART_CLOCK_PERIOD=str(config["uart_period_ns"]), SRAM_CELL=macro,
+        SKY130_LYT=str(required_file(kl / "tech/sky130A.lyt")),
+        SKY130_LYP=str(required_file(kl / "tech/sky130A.lyp")),
+        SKY130_MAP=str(required_file(kl / "tech/sky130A.map")),
+        SKY130_SC_GDS=str(sc_view("gds", f"{SC}.gds")),
+        SKY130_SC_CDL=str(sc_view("cdl", f"{SC}.cdl")),
+        SRAM_GDS=str(views["gds"]), SRAM_SPICE=str(views["spice"]),
+    )
+    return env, kl
+
+
+def inspect(directory):
+    macro, views = macro_views()
+    config = json.loads(required_file(directory / "configuration.json").read_text())
+    env, kl = environment(directory, config, macro, views)
+    gds = directory / "routed.gds"
+    results = {}
+
+    def check(name, work):
+        try:
+            confirmed = work()
+            results[name] = dict(status="pass", evidence=confirmed)
+        except (OSError, ValueError, subprocess.CalledProcessError, ElementTree.ParseError) as exc:
+            results[name] = dict(status="fail", failure=str(exc))
+        print(name, results[name], flush=True)
+
+    def run(tag, command, local_env=env):
+        run_logged(command, directory / f"{tag}.log", local_env)
+
+    def routing():
+        counts = drc_markers(required_file(directory / "drc.rpt"))
+        if sum(counts.values()):
+            raise ValueError(f"{sum(counts.values())} DRT markers: {counts}")
+        return counts
+
+    def timing():
+        slack = {mode: report_slack(directory / f"{mode}.rpt") for mode in ("setup", "hold")}
+        log = required_file(directory / "openroad.log").read_text()
+        tns = list(map(float, re.findall(r"(?m)^tns\s+(?:max\s+|min\s+)?(-?\d+\.\d+)", log)))
+        if len(tns) != 2:
+            raise ValueError(f"expected setup and hold TNS, got {tns}, WNS {slack}")
+        if min(slack.values()) < 0 or any(tns):
+            raise ValueError(f"TT/nom violations, WNS {slack}, TNS {tns}")
+        return {"wns_by_sense_ns": slack, "tns_setup_hold_ns": tns}
+
+    def constraint_coverage():
+        report = required_file(directory / "constraint-coverage.rpt").read_text()
+        diagnostics = [line for line in report.splitlines() if "unconstrained" in line.lower()]
+        if diagnostics:
+            raise ValueError(f"review unconstrained endpoints: {diagnostics}")
+        return "constraint-coverage.rpt"
+
+    def cdc():
+        log = directory / "cdc-sta.log"
+        run("cdc-sta", [tool("openroad"), "-no_init", "-exit", "scripts/audit_cdc_sta.tcl"],
+            {**env, "CDC_READ_DB": str(required_file(directory / "routed.odb"))})
+        validate_reports(log, directory / "active.sdc", routed=True)
+        return "cdc-summary.json"
+
+    def antenna():
+        report = required_file(directory / "openroad.log").read_text()
+        final = report.split("FINAL_ANTENNA_CHECK", 1)
+        values = re.findall(r"Found (\d+) (?:net|pin) violations", final[-1]) if len(final) == 2 else []
+        if not values or any(int(value) for value in values):
+            raise ValueError(f"OpenROAD antenna results (net/pin): {values}")
+        return values
+
+    def stream():
+        run("streamout", [tool("klayout"), "-b", "-r", "scripts/streamout_phase6.py"])
+        return sha256(required_file(gds))
+
+    def layout():
+        required_file(gds)
+        run("layout", [tool("klayout"), "-b", "-r", "scripts/render_klayout.py"])
+        return sha256(required_file(directory / "routed-layout.png"))
+
+    def geometry():
+        required_file(gds)
+        deck = required_file(kl / "drc/sky130A.lydrc")
+        report = directory / "deck-drc.lyrdb"
+        run("deck-drc", [tool("klayout"), "-b", "-r", deck, "-rd", f"input={gds}",
+                         "-rd", f"report={report}"])
+        count = len(ElementTree.parse(report).findall("./items/item"))
+        if count:
+            raise ValueError(f"{count} geometry markers in {report.name}, OpenPDKs Sky130 BEOL/off-grid deck")
+        return {"markers": count, "deck_sha256": sha256(deck), "scope": "BEOL and off-grid, includes SRAM GDS"}
+
+    def lvs():
+        required_file(gds)
+        run("export", [tool("openroad"), "-no_init", "-exit", "scripts/export_phase6.tcl"])
+        deck = required_file(kl / "lvs/sky130.lvs")
+        run("lvs", [tool("klayout"), "-b", "-r", deck, "-rd", f"input={gds}",
+                    "-rd", f"schematic={directory / 'schematic.cdl'}",
+                    "-rd", f"report={directory / 'lvs.lvsdb'}", "-rd", "thr=4"])
+        if "Congratulations! Netlists match." not in required_file(directory / "lvs.log").read_text():
+            raise ValueError("Sky130 LVS deck did not report a match. See lvs.log")
+        return {"scope": "hierarchical GDS versus CDL with locked SRAM SPICE", "deck_sha256": sha256(deck)}
+
+    def gls(zero):
+        netlist = required_file(directory / "routed.v")
+        output = directory / ("gls-zero-delay" if zero else "gls-1ps")
+        simulate("route", views, zero_delay=zero, routed_netlist=netlist, output=output)
+        return f"{output.name}/soc-smoke.vcd"
+
+    for name, work in (("router_drc", routing), ("timing_tt_nominal", timing),
+                       ("constraint_coverage", constraint_coverage), ("cdc", cdc), ("antenna", antenna),
+                       ("streamout", stream), ("layout_image", layout), ("deck_drc", geometry), ("lvs", lvs),
+                       ("postroute_gls_1ps", lambda: gls(False)), ("postroute_gls_zero_delay", lambda: gls(True))):
+        check(name, work)
+    report = {
+        "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "implementation": config,
+        "macro_corner": "TT 1.8 V 25 C / nominal RC only",
+        "checks": results,
+        "qualified": all(r["status"] == "pass" for r in results.values()),
+    }
+    (directory / "signoff.json").write_text(json.dumps(report, indent=2) + "\n")
+    return 0 if report["qualified"] else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", type=Path, default=BUILD)
+    args = parser.parse_args()
+    try:
+        linux_preflight()
+        return inspect(args.build.resolve())
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        print(f"FAIL physical checks: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

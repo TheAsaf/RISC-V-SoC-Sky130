@@ -9,6 +9,13 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
     global_route {*}$grt_args -allow_congestion
 } else {
     global_route {*}$grt_args
+    if {[info exists ::env(PHASE6)]} {
+        check_antennas -report_file $report_dir/before-repair-antenna.rpt
+        repair_antennas sky130_fd_sc_hd__diode_2 -iterations 4
+        global_connect
+        check_placement
+        write_guides $report_dir/route.guide
+    }
     write_db $report_dir/global.odb
     set iterations 3
     if {[info exists ::env(PHASE6)]} { set iterations $::env(DETAIL_ROUTE_END_ITER) }
@@ -16,6 +23,12 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
         -output_drc $report_dir/drc.rpt -drc_report_iter_step 1 \
         -droute_end_iter $iterations -or_seed 42 -verbose 1
     puts "Router DRC markers: [detailed_route_num_drvs]"
+    if {[info exists ::env(PHASE6)]} {
+        filler_placement {sky130_fd_sc_hd__fill_8 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_1}
+        global_connect
+        check_power_grid -net VDD
+        check_power_grid -net VSS
+    }
     write_db $report_dir/routed.odb
     write_def $report_dir/routed.def
     write_verilog $report_dir/routed.v
