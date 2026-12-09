@@ -1,0 +1,123 @@
+name: Phase 6 checkpoint verification
+
+on:
+  push:
+    branches: [phase-6/signoff]
+    paths: ['.github/workflows/phase6-checkpoint.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  phase5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Record the runner and locked revisions
+        id: setup
+        run: |
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -sm)" = "Linux x86_64"
+          mkdir -p build/ci
+          echo "PDK_ROOT=$RUNNER_TEMP/phase5-pdk" >> "$GITHUB_ENV"
+          git rev-parse HEAD | tee build/ci/commit.txt
+          uname -sm | tee build/ci/platform.txt
+          echo "flake=$(sed -n 's/^openlane_flake=//p' toolchain/versions.lock)" >> "$GITHUB_OUTPUT"
+          echo "pdk=$(sed -n 's/^sky130_pdk_revision=//p' toolchain/versions.lock)" >> "$GITHUB_OUTPUT"
+
+      - uses: cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99 # v31.10.0
+
+      - name: Download the first pinned zero-router-DRC checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/phase6
+          gh run download 48303574821 -n phase6-linux-evidence -D build/checkpoint
+          mv build/checkpoint/phase6/macro-reg build/phase6/macro-reg
+          mv build/phase6/macro-reg/openroad.log build/phase6/macro-reg/implementation.log
+
+      - name: Install the pinned Sky130 PDK
+        env:
+          PDK_REVISION: ${{ steps.setup.outputs.pdk }}
+        run: |
+          set -o pipefail
+          bash -euo pipefail -s <<'BASH' 2>&1 | tee build/ci/pdk.log
+            wheel=ciel-3.3.0-py3-none-any.whl
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/$wheel" \
+              "https://github.com/fossi-foundation/ciel/releases/download/3.3.0/$wheel"
+            printf '%s  %s\n' b4610b90d766d37b2eaa44c0fb67b348a8715f415b12a841a2596ce4b63c5a3c \
+              "$RUNNER_TEMP/$wheel" | sha256sum --check
+            python3 -m venv "$RUNNER_TEMP/ciel-venv"
+            "$RUNNER_TEMP/ciel-venv/bin/pip" install --disable-pip-version-check "$RUNNER_TEMP/$wheel"
+            "$RUNNER_TEMP/ciel-venv/bin/ciel" enable --pdk-family sky130 \
+              --include-libraries default --include-libraries sky130_fd_sc_hd \
+              --include-libraries sky130_sram_macros "$PDK_REVISION"
+            cat "$PDK_ROOT/sky130A/SOURCES"
+          BASH
+
+      - name: Check the pinned, zero-router-DRC checkpoint
+        env:
+          OPENLANE_FLAKE: ${{ steps.setup.outputs.flake }}
+        run: |
+          set -o pipefail
+          set +e
+          nix develop --accept-flake-config --no-write-lock-file "$OPENLANE_FLAKE" --command bash -s <<'BASH' 2>&1 | tee build/ci/nix.log
+          set -o pipefail
+          nix --version
+          git rev-parse HEAD
+          openlane --version
+          yosys -V
+          openroad -version
+
+          run_check() {
+            local stage="$1"
+            shift
+            "$@" 2>&1 | tee "build/ci/$stage.log"
+            local status=("$?" "${PIPESTATUS[@]}")
+            printf '%s pipeline=%s command=%s tee=%s\n' "$stage" "${status[@]}" |
+              tee -a build/ci/exit-codes.txt
+            return "${status[0]}"
+          }
+
+          run_check preflight make preflight PROFILE=physical-linux || exit $?
+          run_check timing-replay python3 -u scripts/phase6_physical.py --checkpoint build/phase6/macro-reg || failed=1
+          run_check signoff make check-physical VARIANT=macro-reg PROFILE=release || failed=1
+          exit "$failed"
+          BASH
+          nix_status=("$?" "${PIPESTATUS[@]}")
+          printf 'nix pipeline=%s nix=%s tee=%s\n' "${nix_status[@]}" | tee -a build/ci/exit-codes.txt
+          exit "${nix_status[0]}"
+
+      - name: Upload raw implementation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phase6-checkpoint-evidence
+          if-no-files-found: warn
+          path: |
+            build/ci/
+            build/phase6/**/*.log
+            build/phase6/**/*.rpt
+            build/phase6/**/*.json
+            build/phase6/**/*.odb
+            build/phase6/**/*.def
+            build/phase6/**/*.gds
+            build/phase6/**/*.v
+            build/phase6/**/*.spef
+            build/phase6/**/*.vcd
+            build/phase6/**/*.guide
+            build/phase6/**/*.svg
+            build/phase6/**/*.lyrdb
+            build/phase6/**/*.lvsdb
+            build/phase6/**/*.cdl
+            build/phase6/**/*.sdc
+            build/phase5/**/synth.log
+            build/phase5/**/soc_top.v
+            build/firmware/gls_smoke/boot_rom.v

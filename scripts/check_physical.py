@@ -114,7 +114,7 @@ def inspect(directory):
     def layout():
         required_file(gds)
         run("layout", [tool("klayout"), "-b", "-r", "scripts/render_klayout.py"])
-        return sha256(required_file(directory / "routed-layout.png"))
+        return sha256(required_file(directory / "routed-layout.svg"))
 
     def geometry():
         required_file(gds)

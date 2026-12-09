@@ -6,12 +6,12 @@ write_spef $out/routed.spef
 read_spef $out/routed.spef
 set_propagated_clock [all_clocks]
 write_sdc $out/active.sdc
-report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} -group_path_count 5 -digits 4 > $out/setup.rpt
-report_checks -path_delay min -format full_clock_expanded -fields {slew cap fanout input_pins} -group_path_count 5 -digits 4 > $out/hold.rpt
+report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} -group_count 5 -digits 4 > $out/setup.rpt
+report_checks -path_delay min -format full_clock_expanded -fields {slew cap fanout input_pins} -group_count 5 -digits 4 > $out/hold.rpt
 check_setup -verbose > $out/constraint-coverage.rpt
 foreach sense {max min} {
     report_worst_slack -$sense -digits 4
-    report_tns -$sense -digits 4
+    puts "tns $sense [sta::format_time [sta::total_negative_slack_cmd $sense] 4]"
 }
 report_clock_skew -setup > $out/clock-skew-setup.rpt
 report_clock_skew -hold > $out/clock-skew-hold.rpt
