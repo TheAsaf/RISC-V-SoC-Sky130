@@ -79,3 +79,13 @@ gls:
 	  *) echo 'GLS STAGE must be rtl, synth or route' >&2; exit 1 ;; \
 	esac
 	$(PYTHON) scripts/run_gls.py "$(STAGE)"
+
+BUG ?= uart-rx-read-arrival
+
+.PHONY: formal reproduce-bug
+formal:
+	$(PYTHON) scripts/verify_phase5.py formal $(if $(FORMAL_CASE),--case $(FORMAL_CASE))
+
+reproduce-bug:
+	@test "$(BUG)" = uart-rx-read-arrival
+	$(PYTHON) scripts/verify_phase5.py replay

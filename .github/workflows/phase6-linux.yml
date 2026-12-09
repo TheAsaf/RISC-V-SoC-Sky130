@@ -3,6 +3,16 @@ name: Phase 6 macro implementation
 on:
   push:
     branches: [phase-6/signoff]
+    paths:
+      - 'rtl/**'
+      - 'firmware/**'
+      - 'openlane/**'
+      - 'toolchain/**'
+      - 'scripts/*tcl'
+      - 'scripts/phase*_physical.py'
+      - 'scripts/run_gls.py'
+      - 'tb/gls/**'
+      - '.github/workflows/phase6-linux.yml'
 
 permissions:
   contents: read

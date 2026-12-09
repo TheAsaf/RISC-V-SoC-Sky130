@@ -8,6 +8,13 @@ module uart_collision_tb;
     reg [7:0] wdata = 0;
     wire [7:0] rdata;
     integer failures = 0;
+    wire rx_arrival = dut.rx_valid_w;
+    wire frame_event = dut.frame_err_w;
+
+    initial if ($test$plusargs("collision-vcd")) begin
+        $dumpfile("uart-collisions.vcd");
+        $dumpvars(1, uart_collision_tb);
+    end
 
     uart_top #(.CLKS_PER_BIT(BIT_CYCLES)) dut (
         .clk(clk), .rst_n(rst_n), .addr(addr), .wdata(wdata), .rdata(rdata),
