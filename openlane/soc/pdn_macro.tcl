@@ -6,6 +6,10 @@ add_global_connection -net VSS -inst_pattern {.*u_macro$} -pin_pattern {^vssd1$}
 global_connect
 set_voltage_domain -name CORE -power VDD -ground VSS
 define_pdn_grid -name core -voltage_domain CORE -pins {met5} -starts_with POWER
+if {[info exists ::env(PHASE6)]} {
+    add_pdn_stripe -grid core -layer met1 -width 0.48 -followpins
+    add_pdn_connect -grid core -layers {met1 met4}
+}
 add_pdn_stripe -grid core -layer met4 -width 1.6 -pitch 100 -offset 20 -spacing 25
 add_pdn_stripe -grid core -layer met5 -width 3.0 -pitch 80 -offset 20 -spacing 30
 add_pdn_connect -grid core -layers {met4 met5}

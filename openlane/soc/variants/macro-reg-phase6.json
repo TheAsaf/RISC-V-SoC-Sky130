@@ -1,0 +1,7 @@
+{
+    "system_period_ns": 40,
+    "uart_period_ns": 100,
+    "placement_density": 0.46,
+    "cell_padding_sites": 1,
+    "detail_route_end_iter": 16
+}

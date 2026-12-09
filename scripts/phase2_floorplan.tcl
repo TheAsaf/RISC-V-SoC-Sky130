@@ -32,19 +32,9 @@ initialize_floorplan -site unithd -die_area $::env(DIE_AREA) -core_area $::env(C
 make_tracks
 place_macro -macro_name $macro_path -location $::env(MACRO_LOCATION) -orientation R0
 place_pins -hor_layers met3 -ver_layers met2
-source openlane/soc/pdn_macro.tcl
+if {![info exists ::env(PHASE6)]} { source openlane/soc/pdn_macro.tcl }
 
-foreach {pin supply} {vccd1 VDD vssd1 VSS} {
-    set iterm [$macro findITerm $pin]
-    if {$iterm eq "NULL"} { error "SRAM supply pin $pin is missing" }
-    set net [$iterm getNet]
-    if {$net eq "NULL" || [$net getName] ne $supply || [llength [$net getSWires]] == 0} {
-        error "SRAM $pin is not connected to a special-routed $supply"
-    }
-}
-check_power_grid -net VDD -floorplanning
-check_power_grid -net VSS -floorplanning
-puts "PASS: SRAM vccd1/VDD and vssd1/VSS connected to the SoC PDN"
+if {![info exists ::env(PHASE6)]} { source scripts/check_macro_power.tcl }
 
 set master [$macro getMaster]
 set obstruction_count [llength [$master getObstructions]]
