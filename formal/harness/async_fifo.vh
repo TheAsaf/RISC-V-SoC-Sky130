@@ -19,3 +19,9 @@ always @(posedge rd_clk) begin
         cover(rd_bin[ADDR_BITS]);
     end
 end
+
+// Native binary pointers count accepted transactions modulo twice the depth.
+wire [PTR-1:0] f_occupancy = wr_bin - rd_bin;
+always @($global_clock)
+    if (wr_reset_n && rd_reset_n && f_wr_live && f_rd_live)
+        assert(f_occupancy <= (1 << ADDR_BITS));

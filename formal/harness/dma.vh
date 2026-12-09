@@ -13,8 +13,10 @@ always @(posedge clk) begin
         end
         if (rx_ready || tx_valid) assert(!request);
         assert(!(own_rx && own_tx) && !(finished && failed));
+`ifndef PROGRESS
         cover(failed && bytes_done != 0);
         cover(finished && bytes_done != 0);
+`endif
     end
 end
 
