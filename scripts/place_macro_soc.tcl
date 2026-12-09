@@ -57,7 +57,7 @@ if {[info exists ::env(PHASE6)]} {
     repair_timing -setup -max_buffer_percent 20 -max_utilization 65
     detailed_placement
     estimate_parasitics -placement
-    repair_timing -hold -max_buffer_percent 20 -max_utilization 65
+    repair_timing -hold -hold_margin $::env(HOLD_MARGIN_NS) -max_buffer_percent 20 -max_utilization 65
     detailed_placement
     check_placement
     # Rebuild the physical grid on the legalized cells and updated row boundaries.

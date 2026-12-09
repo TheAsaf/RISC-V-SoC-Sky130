@@ -3,5 +3,7 @@
     "uart_period_ns": 100,
     "placement_density": 0.46,
     "cell_padding_sites": 1,
-    "detail_route_end_iter": 16
+    "detail_route_end_iter": 16,
+    "hold_margin_ns": 0.2,
+    "antenna_margin_percent": 25
 }

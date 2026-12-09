@@ -1,6 +1,6 @@
 # Verification matrix
 
-The Linux x86‑64 verification run for commit `802a20d0235d236cf413afdd2bf2ecd0932f435e` hit all 78 required bins with Icarus Verilog 12.0 and DMA seeds 1–8. Each seed changes payloads and stall lengths. The API-visible SRAM, UART and reset checks use directed stimulus. [CI run](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48305438621) · [JUnit, commands, logs and traces](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48305438621/artifacts/16285562347)
+The Linux x86‑64 verification run for commit `57fa8bd6aebe226c1b395c6c8a635a4cd25cc9fe` hit all 78 required bins with Icarus Verilog 12.0 and DMA seeds 1–64. Each seed changes payloads and stall lengths. The API-visible SRAM, UART and reset checks use directed stimulus. [CI run](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764) · [JUnit, commands, logs and traces](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764/artifacts/16285952387)
 
 | Cross | Observed / required |
 |---|---:|

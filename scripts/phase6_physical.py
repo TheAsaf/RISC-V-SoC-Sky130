@@ -56,6 +56,8 @@ def main():
             PLACEMENT_DENSITY=str(release["placement_density"]),
             PLACEMENT_PADDING=str(release["cell_padding_sites"]),
             DETAIL_ROUTE_END_ITER=str(release["detail_route_end_iter"]),
+            HOLD_MARGIN_NS=str(release["hold_margin_ns"]),
+            ANTENNA_MARGIN_PERCENT=str(release["antenna_margin_percent"]),
         )
         (BUILD / "configuration.json").write_text(json.dumps({
             **variant, **release, "mapped_netlist_sha256": sha256(netlist),

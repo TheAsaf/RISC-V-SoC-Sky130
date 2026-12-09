@@ -70,14 +70,14 @@ $scope module u_tx_fifo $end
 $var wire 1 n59 clk $end
 $var wire 1 n60 empty $end
 $var wire 1 n61 full $end
-$var wire 8 n78 mem<0> $end
-$var wire 8 n75 mem<1> $end
-$var wire 8 n73 mem<2> $end
-$var wire 8 n77 mem<3> $end
-$var wire 8 n80 mem<4> $end
-$var wire 8 n74 mem<5> $end
-$var wire 8 n76 mem<6> $end
-$var wire 8 n79 mem<7> $end
+$var wire 8 n77 mem<0> $end
+$var wire 8 n80 mem<1> $end
+$var wire 8 n76 mem<2> $end
+$var wire 8 n74 mem<3> $end
+$var wire 8 n73 mem<4> $end
+$var wire 8 n79 mem<5> $end
+$var wire 8 n78 mem<6> $end
+$var wire 8 n75 mem<7> $end
 $var wire 8 n62 rd_data $end
 $var wire 1 n63 rd_en $end
 $var wire 4 n64 rd_ptr $end
@@ -170,12 +170,12 @@ b00000000 n71
 b0 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #5
 b0 n1
 b0 n29
@@ -259,12 +259,12 @@ b00000000 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #15
 b0 n1
 b0 n29
@@ -348,12 +348,12 @@ b00000001 n71
 b0 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #25
 b0 n1
 b0 n29
@@ -437,12 +437,12 @@ b00011010 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #35
 b0 n1
 b0 n29
@@ -526,12 +526,12 @@ b00000000 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #45
 b0 n1
 b0 n29
@@ -615,12 +615,12 @@ b00101100 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #55
 b0 n1
 b0 n29
@@ -704,12 +704,12 @@ b00000000 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #65
 b0 n1
 b0 n29
@@ -793,12 +793,12 @@ b00000001 n71
 b0 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #75
 b0 n1
 b0 n29
@@ -882,12 +882,12 @@ b00000101 n71
 b0 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #85
 b0 n1
 b0 n29
@@ -971,12 +971,12 @@ b01001010 n71
 b0 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #95
 b0 n1
 b0 n29
@@ -1060,12 +1060,12 @@ b00001010 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #105
 b0 n1
 b0 n29
@@ -1149,12 +1149,12 @@ b01000101 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #115
 b0 n1
 b0 n29
@@ -1238,12 +1238,12 @@ b00000001 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #125
 b0 n1
 b0 n29
@@ -1327,12 +1327,12 @@ b01001101 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #135
 b0 n1
 b0 n29
@@ -1416,12 +1416,12 @@ b00000000 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #145
 b0 n1
 b0 n29
@@ -1505,12 +1505,12 @@ b00000001 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00011100 n78
+b00011100 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #155
 b0 n1
 b0 n29
@@ -1594,12 +1594,12 @@ b10000001 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #165
 b0 n1
 b0 n29
@@ -1683,12 +1683,12 @@ b00000001 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00100001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00100001 n80
 #175
 b0 n1
 b0 n29
@@ -1772,12 +1772,12 @@ b00001010 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #185
 b0 n1
 b0 n29
@@ -1861,12 +1861,12 @@ b11111011 n71
 b1 n72
 bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
+bxxxxxxxx n75
 bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #195
 b0 n1
 b0 n29
@@ -1948,14 +1948,14 @@ b0 n69
 b0 n70
 b11011011 n71
 b1 n72
-b11111011 n73
+bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #205
 b0 n1
 b0 n29
@@ -2037,14 +2037,14 @@ b0 n69
 b0 n70
 b00010000 n71
 b0 n72
-b11111011 n73
+bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #215
 b0 n1
 b0 n29
@@ -2126,14 +2126,14 @@ b0 n69
 b0 n70
 b00010100 n71
 b1 n72
-b11111011 n73
+bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #225
 b0 n1
 b0 n29
@@ -2215,14 +2215,14 @@ b0 n69
 b1 n70
 b00000100 n71
 b1 n72
-b11111011 n73
+bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #235
 b0 n1
 b0 n29
@@ -2304,14 +2304,14 @@ b0 n69
 b1 n70
 b10010110 n71
 b1 n72
-b11111011 n73
+bxxxxxxxx n73
 bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-bxxxxxxxx n77
-b00000001 n78
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #245
 b0 n1
 b0 n29
@@ -2393,14 +2393,14 @@ b1 n69
 b1 n70
 b00100101 n71
 b1 n72
-b11111011 n73
-bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-b10010110 n77
-b00000001 n78
+bxxxxxxxx n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #255
 b0 n1
 b0 n29
@@ -2482,14 +2482,14 @@ b0 n69
 b1 n70
 b00000101 n71
 b0 n72
-b11111011 n73
-bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-b10010110 n77
-b00000001 n78
+bxxxxxxxx n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #265
 b0 n1
 b0 n29
@@ -2571,14 +2571,14 @@ b0 n69
 b0 n70
 b01000000 n71
 b1 n72
-b11111011 n73
-bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-b10010110 n77
-b00000001 n78
+bxxxxxxxx n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-bxxxxxxxx n80
+b00000001 n80
 #275
 b0 n1
 b0 n29
@@ -2660,14 +2660,14 @@ b0 n69
 b0 n70
 b01000000 n71
 b1 n72
-b11111011 n73
-bxxxxxxxx n74
-b00000001 n75
-bxxxxxxxx n76
-b10010110 n77
-b00000001 n78
+b01000000 n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
 bxxxxxxxx n79
-b01000000 n80
+b00000001 n80
 #285
 b0 n1
 b0 n29
@@ -2749,14 +2749,14 @@ b0 n69
 b0 n70
 b10010010 n71
 b1 n72
-b11111011 n73
-b01000000 n74
-b00000001 n75
-bxxxxxxxx n76
-b10010110 n77
-b00000001 n78
-bxxxxxxxx n79
-b01000000 n80
+b01000000 n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+bxxxxxxxx n78
+b01000000 n79
+b00000001 n80
 #295
 b0 n1
 b0 n29
@@ -2838,14 +2838,14 @@ b0 n69
 b0 n70
 b00000001 n71
 b1 n72
-b11111011 n73
-b01000000 n74
-b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-bxxxxxxxx n79
-b01000000 n80
+b01000000 n73
+b10010110 n74
+bxxxxxxxx n75
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #305
 b0 n1
 b0 n29
@@ -2927,14 +2927,14 @@ b0 n69
 b0 n70
 b00000010 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #315
 b0 n1
 b0 n29
@@ -3016,14 +3016,14 @@ b0 n69
 b0 n70
 b00010001 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #325
 b0 n1
 b0 n29
@@ -3105,14 +3105,14 @@ b0 n69
 b0 n70
 b10000000 n71
 b0 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #335
 b0 n1
 b0 n29
@@ -3194,14 +3194,14 @@ b0 n69
 b0 n70
 b00001010 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #345
 b0 n1
 b0 n29
@@ -3283,14 +3283,14 @@ b0 n69
 b0 n70
 b01010100 n71
 b0 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #355
 b0 n1
 b0 n29
@@ -3372,14 +3372,14 @@ b0 n69
 b0 n70
 b01000100 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #365
 b0 n1
 b0 n29
@@ -3461,14 +3461,14 @@ b0 n69
 b0 n70
 b01010100 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #375
 b0 n1
 b0 n29
@@ -3550,14 +3550,14 @@ b0 n69
 b0 n70
 b00010100 n71
 b0 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #385
 b0 n1
 b0 n29
@@ -3639,14 +3639,14 @@ b0 n69
 b0 n70
 b00000001 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #395
 b0 n1
 b0 n29
@@ -3728,14 +3728,14 @@ b0 n69
 b0 n70
 b11000000 n71
 b0 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #405
 b0 n1
 b0 n29
@@ -3817,14 +3817,14 @@ b0 n69
 b0 n70
 b01010100 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #415
 b0 n1
 b0 n29
@@ -3906,14 +3906,14 @@ b0 n69
 b0 n70
 b00010000 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #425
 b0 n1
 b0 n29
@@ -3995,14 +3995,14 @@ b0 n69
 b0 n70
 b00000011 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #435
 b0 n1
 b0 n29
@@ -4084,14 +4084,14 @@ b0 n69
 b0 n70
 b00000001 n71
 b1 n72
-b11111011 n73
-b01000000 n74
+b01000000 n73
+b10010110 n74
 b00000001 n75
-b10010010 n76
-b10010110 n77
-b00000001 n78
-b00000001 n79
-b01000000 n80
+b11111011 n76
+b00000001 n77
+b10010010 n78
+b01000000 n79
+b00000001 n80
 #445
 b0 n1
 b0 n29

@@ -1,0 +1,42 @@
+{
+  "implementation_commit": "84690af8722d86bfa88feedac5df8803ada6908a",
+  "implementation_run": 48303574821,
+  "implementation_artifact": 16284564392,
+  "signoff_run": 48306411861,
+  "signoff_artifact": 16286257085,
+  "routed_odb_sha256": "aed8f5d3616b073fdefa1cb45793b92c7d858f3f427f0c80d179ce59e9161441",
+  "system_clock_mhz": 25,
+  "uart_clock_mhz": 10,
+  "global_routing_overflow": 0,
+  "detailed_router_drc_count": 0,
+  "routed_signal_nets": 16877,
+  "route_resource_usage_percent": 32.06,
+  "area": {
+    "die_um2": 807500.0,
+    "core_um2": 734665.8528,
+    "standard_cells_um2": 146112.6336,
+    "sram_macro_um2": 190712.55,
+    "standard_cell_instances": 17023,
+    "cts_clock_buffers": 342
+  },
+  "area_tool": "OpenDB master dimensions, native OpenROAD dcf36133a369abc8f3c5e5738cd4d82e4903c0e0, pinned Linux routed database",
+  "layout_drc": {
+    "assembled_markers": 79522,
+    "standalone_macro_markers": 79522,
+    "identical_hierarchical_markers": 79522,
+    "assembled_only_markers": 0,
+    "macro_only_markers": 0,
+    "assembled_by_rule": {
+      "'ct.4'": 264,
+      "'li.1'": 8524,
+      "'li.3'": 2082,
+      "'li.5'": 2,
+      "'m1.4'": 68650
+    }
+  },
+  "layout_drc_comparison": "Pinned assembled geometry DRC compared with standalone locked SRAM GDS using the same deck. Standalone KLayout 0.30.7 on macOS.",
+  "full_layout_lvs": "mismatch",
+  "cdc": "pass",
+  "functional_gls_zero_delay": "pass",
+  "functional_gls_1ps": "pass"
+}
