@@ -58,8 +58,15 @@ jobs:
           fi
           gh run download "$source_run" -n "$source_artifact" -D build/checkpoint
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            if [ -s build/checkpoint/phase6/macro-reg/implementation-directory.txt ]; then
-              source_directory=$(basename "$(cat build/checkpoint/phase6/macro-reg/implementation-directory.txt)")
+            if [ -s build/checkpoint/phase6/macro-reg/antenna-repair.json ]; then
+              source_directory=$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          history = json.loads(Path("build/checkpoint/phase6/macro-reg/antenna-repair.json").read_text())
+          clean_routes = [route for route in history if not route["router_drc_bytes"]]
+          print(min(clean_routes, key=lambda route: route["pins"])["checkpoint"] if clean_routes else "macro-reg")
+          PY
+              )
             fi
             case "$source_directory" in
               macro-reg|antenna-pass-1|antenna-pass-2|antenna-pass-3) ;;
@@ -166,6 +173,7 @@ jobs:
             build/phase6/**/*.spice
             build/phase6/**/*.cir
             build/phase6/**/*.tsv
+            build/phase6/**/implementation-directory.txt
             build/phase6/**/*.sdc
             build/phase5/**/synth.log
             build/phase5/**/soc_top.v
