@@ -37,12 +37,12 @@ if {[info exists ::env(PHASE6)]} {
     set out $::env(CDC_OUT)
     estimate_parasitics -placement
     report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
-        -group_path_count 5 > $out/placement-before-repair.rpt
+        -group_count 5 > $out/placement-before-repair.rpt
     repair_design -slew_margin 15 -cap_margin 10 -max_utilization 65
     detailed_placement
     estimate_parasitics -placement
     report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
-        -group_path_count 5 > $out/placement-after-repair.rpt
+        -group_count 5 > $out/placement-after-repair.rpt
 }
 clock_tree_synthesis -root_buf sky130_fd_sc_hd__clkbuf_8 \
     -buf_list {sky130_fd_sc_hd__clkbuf_4 sky130_fd_sc_hd__clkbuf_8}
@@ -57,7 +57,11 @@ if {[info exists ::env(PHASE6)]} {
     repair_timing -hold -max_buffer_percent 20 -max_utilization 65
     detailed_placement
     check_placement
+    # Rebuild the physical grid on the legalized cells and updated row boundaries.
+    pdngen -ripup
+    pdngen
     global_connect
+    write_db $::env(CDC_OUT)/placed-power.odb
     check_power_grid -net VDD
     check_power_grid -net VSS
 }

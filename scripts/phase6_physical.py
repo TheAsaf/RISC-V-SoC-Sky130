@@ -14,12 +14,28 @@ from run_openlane import run_logged
 BUILD = ROOT / "build/phase6/macro-reg"
 
 
+
+def replay(directory):
+    config = json.loads(required_file(directory / "configuration.json").read_text())
+    macro, views = macro_views()
+    env = timing_environment({"CLOCK_PERIOD": config["system_period_ns"]}, directory, views)
+    env = route_environment(env, config, macro, directory)
+    env["UART_CLOCK_PERIOD"] = str(config["uart_period_ns"])
+    required_file(directory / "routed.odb")
+    run_logged([tool("openroad"), "-no_init", "-exit", "scripts/replay_phase6.tcl"],
+               directory / "openroad.log", env)
+    return 0
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reuse-map", action="store_true")
+    parser.add_argument("--checkpoint", type=Path,
+                        help="replay timing and antenna reports on an existing routed checkpoint")
     args = parser.parse_args()
     try:
         linux_preflight()
+        if args.checkpoint is not None:
+            return replay(args.checkpoint.resolve())
         config = json.loads((ROOT / "openlane/soc/config.json").read_text())
         settings = ROOT / "openlane/soc/variants"
         variant = json.loads((settings / "macro-reg.json").read_text())
