@@ -38,6 +38,18 @@ if {[info exists ::env(PHASE6)]} {
     # Probe buffers have met3–met5 supply pins outside their row rails.
     # The core grid powers standard-cell buffers through their met1 pins.
     set_dont_use [get_lib_cells */sky130_fd_sc_hd__probe*]
+    # Keep the named crossing and interstage connections used by CDC STA.
+    set direct_pins [list $rx_local_d]
+    foreach path [concat $cdc_gray_paths $cdc_scalar_paths] {
+        lassign $path name launch first meta second
+        lappend direct_pins $first $second
+    }
+    set direct_edges {}
+    foreach pin $direct_pins {
+        set net [get_nets -of_objects $pin]
+        lappend direct_edges [list $pin [get_full_name $net]]
+        set_dont_touch $net
+    }
     estimate_parasitics -placement
     report_checks -path_delay max -format full_clock_expanded -fields {slew cap fanout input_pins} \
         -group_count 5 > $out/placement-before-repair.rpt
@@ -60,6 +72,12 @@ if {[info exists ::env(PHASE6)]} {
     repair_timing -hold -hold_margin $::env(HOLD_MARGIN_NS) -max_buffer_percent 20 -max_utilization 65
     detailed_placement
     check_placement
+    foreach edge $direct_edges {
+        lassign $edge pin net
+        if {[get_full_name [get_nets -of_objects $pin]] ne $net} {
+            error "timing repair modified the CDC edge to [get_full_name $pin]"
+        }
+    }
     # Rebuild the physical grid on the legalized cells and updated row boundaries.
     pdngen -ripup
     pdngen
