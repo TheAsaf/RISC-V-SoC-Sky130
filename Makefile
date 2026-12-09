@@ -67,3 +67,15 @@ baseline-collisions:
 
 cdc-check: firmware
 	$(PYTHON) scripts/check_cdc_constraints.py "$(STAGE)" "$(VARIANT)"
+
+.PHONY: gls
+gls:
+	@test "$(VARIANT)" = macro-reg || { echo 'GLS requires VARIANT=macro-reg' >&2; exit 1; }
+	$(MAKE) firmware APP=gls_smoke
+	@case "$(STAGE)" in \
+	  rtl) ;; \
+	  synth) $(PYTHON) scripts/phase5_route.py map gls_smoke ;; \
+	  route) $(PYTHON) scripts/phase5_route.py route gls_smoke ;; \
+	  *) echo 'GLS STAGE must be rtl, synth or route' >&2; exit 1 ;; \
+	esac
+	$(PYTHON) scripts/run_gls.py "$(STAGE)"

@@ -98,6 +98,8 @@ jobs:
           export SIM_CXX=/usr/bin/g++
           failed=0
           run_check baseline python3 -u scripts/phase5_route.py baseline uart_smoke || failed=1
+          run_check gls-rtl make gls STAGE=rtl VARIANT=macro-reg || failed=1
+          run_check gls-synth make gls STAGE=synth VARIANT=macro-reg || failed=1
           exit "$failed"
           BASH
           nix_status=("$?" "${PIPESTATUS[@]}")
@@ -118,3 +120,5 @@ jobs:
             build/phase5/**/route.guide
             build/phase5/**/soc_top.v
             build/phase5/**/floorplan.def
+            build/phase5/**/soc-smoke.vcd
+            build/firmware/gls_smoke/boot_rom.v
