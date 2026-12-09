@@ -17,4 +17,4 @@ make formal FORMAL_CASE=uart_regs
 
 The directed replay compiled both designs with exit `0`. The original simulation exited `1` after both named collision failures. The corrected simulation exited `0` after both named passes. The replay wrapper verifies these exact outcomes and retains the waveforms. SMTBMC with Z3 reached the original W1C assertion failure at step 44 using a 4-clock UART bit period. The corrected W1C property passed PDR, and an independent cover task reached the collision stimulus.
 
-[Original formal VCD](uart-w1c-original.vcd) · [CI for commit `802a20d0235d236cf413afdd2bf2ecd0932f435e`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48305438621) · [Logs and traces](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48305438621/artifacts/16285562347)
+[Original formal VCD](uart-w1c-original.vcd) · [CI for commit `57fa8bd6aebe226c1b395c6c8a635a4cd25cc9fe`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764) · [Logs and traces](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764/artifacts/16285952387)
