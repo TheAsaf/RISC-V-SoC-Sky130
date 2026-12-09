@@ -12,6 +12,7 @@ if {$::env(ROUTE_STAGE) eq "baseline"} {
     if {[info exists ::env(PHASE6)]} {
         check_antennas -report_file $report_dir/before-repair-antenna.rpt
         repair_antennas sky130_fd_sc_hd__diode_2 -iterations 5 -ratio_margin $::env(ANTENNA_MARGIN_PERCENT)
+        verify_cdc_edges $direct_edges
         global_connect
         check_placement
         write_guides $report_dir/route.guide

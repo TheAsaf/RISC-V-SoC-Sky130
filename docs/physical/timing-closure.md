@@ -24,6 +24,8 @@ The pinned checkpoint replay passed the CDC audit and functional post-route GLS 
 | Standard-cell masters | 146,112.6 |
 | SRAM macro | 190,712.6 |
 
+The pinned replay measured setup worst slack of **−16.7960 ns**, setup TNS of **−4675.9980 ns**, and hold worst slack of **+0.1501 ns** at TT/nominal RC. The antenna checker identified **128 nets and 171 pins**. The raw constraint report lists **12 endpoints**. OpenDB inspection matched three to the reset synchronizers’ tie-high data pins and nine to disabled SRAM port 1 inputs. The disabled port 1 clock is tied low. [Pinned replay](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592195) · [Timing, antenna and constraint reports](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592195/artifacts/16287461744)
+
 The area values come from the pinned routed OpenDB’s instance masters. The GDS render uses real shapes on met3–met5 and denotes the macro outline.
 
 Router DRC, extracted setup and hold, standalone layout-deck DRC, LVS, antenna, CDC and GLS each have separate acceptance criteria. The release gate requires a single implementation that passes them together. The rest of the PPA sweep follows that gate.
