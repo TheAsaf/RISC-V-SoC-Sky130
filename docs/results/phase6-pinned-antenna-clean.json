@@ -199,5 +199,25 @@
   "lvs_rail_diagnostic": {
     "magic-lvs/extracted.spice": ".subckt soc_top irq_out rst_n uart_clk uart_rst_n uart_rx uart_tx clk VDD",
     "klayout-extracted.cir": ".SUBCKT soc_top VDD|VSS clk uart_tx uart_clk irq_out uart_rst_n rst_n uart_rx"
+  },
+  "supply_isolation_diagnostic": {
+    "source_checkpoint_li1_wire_segments": 0,
+    "first_targeted_reroute_li1_wire_segments": 9387,
+    "pinned_antenna_clean_li1_wire_segments": 9296,
+    "native_antenna_clean_li1_wire_segments": 0,
+    "met1_through_met5": "separate",
+    "li1_through_met5": "joined",
+    "diagnostic_removal": "Cleared the 9296 top-level li1 conductor shapes in memory. The rails separated. The source GDS hash did not change.",
+    "assembly_only_marker_net": "_02757_",
+    "assembly_only_marker_route_segment_um": [
+      [
+        62.73,
+        801.89
+      ],
+      [
+        62.73,
+        802.91
+      ]
+    ]
   }
 }
