@@ -1,0 +1,262 @@
+{
+  "git_commit": "d972d129dc363824ff8fd0b8b74d9783056b60ae",
+  "github_run_id": "48514479645",
+  "ci_artifact_url": "https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645/artifacts/16395300918",
+  "selected_artifact_path": "phase6/antenna-post-pass-2",
+  "source_checkpoint_commit": "f98406817e0f1426a60834e6e91870955ae62b40",
+  "source_checkpoint_github_run_id": "48376060205",
+  "toolchain": {
+    "platform": "Linux x86_64",
+    "nix": "2.34.0",
+    "openlane": "2.3.10",
+    "openroad_revision": "edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6",
+    "sky130_pdk_revision": "0fe599b2afb6708d281543108caf8310912f54af",
+    "magic": "8.3.489",
+    "netgen": "1.5.278"
+  },
+  "implementation": {
+    "mem_impl": 2,
+    "die_area_um": [
+      0,
+      0,
+      950,
+      850
+    ],
+    "core_area_um": [
+      20,
+      20,
+      930,
+      830
+    ],
+    "macro_location_um": [
+      115,
+      206
+    ],
+    "system_period_ns": 40,
+    "uart_period_ns": 100,
+    "placement_density": 0.46,
+    "cell_padding_sites": 1,
+    "detail_route_end_iter": 16,
+    "hold_margin_ns": 0.2,
+    "antenna_margin_percent": 25,
+    "antenna_targets": "openlane/soc/antenna-targets.tsv",
+    "mapped_netlist_sha256": "24dc4e16a27f915006977643448ca98ca1664ae04202a5dd29cc7ed56a457912",
+    "antenna_targets_sha256": "69dc3fb1a18e14fccecfb968c0057bbb6f365ce710b9e901cb00ab2c96498678",
+    "macro_views_sha256": {
+      "lef": "f5389fa908c5876ef034c487b4363e755b3e13bf88ba924815c6fcea17965b92",
+      "gds": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7",
+      "model": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb",
+      "liberty_tt": "f36f91f35700d936c1c82aeaffed0084b938aceed60551588ae9a02cbd706f56",
+      "spice": "40ca6e140b45a85adfa0f70095bbf13d6270a79f0a30e3344f164cfc250afcf5"
+    },
+    "git_commit": "d972d129dc363824ff8fd0b8b74d9783056b60ae",
+    "github_run_id": "48514479645",
+    "antenna_checkpoint_pass": 2,
+    "antenna_post_detailed": true,
+    "source_odb_sha256": "1910486560848d1b3f5ef0a404576cca2565a6b86a35eae2b6ffa17e068584f1"
+  },
+  "macro_corner": "TT 1.8 V 25 C / nominal RC only",
+  "sha256": {
+    "routed.gds": "4ddad57871b590fa57098445ce4f2c256b527b0a613bc84141241be88bc5ff69",
+    "routed-layout.svg": "a54db53e1ed016d5dd4eb21c785c8d849829788ea9d2c1e13f028c80ca7f2d7e",
+    "routed.odb": "c47ffa85f4d2b96668d52b0f05e80e124697c9cad5ec2a588775e7a61b7e3d7d",
+    "routed.def": "d8b5ea1b9c0aa59b31fcfcbef19b5f9d2f85ca3fce06c7b6a732ad0a660a3c6a",
+    "routed.v": "6b8cc3bb3a84dbf4f3d88d922c13cb2d1e4c90e29f5943f48576aaebcee5f2b1",
+    "routed.spef": "65fa477a4f52d9dff1a3584329ea750b2169c38f064d0447c9ece45f94f2f3fc",
+    "active.sdc": "f6f879e9b165386ecc24f51cdb65493b0d607b8c74361161bc99703d016a7aa8",
+    "configuration.json": "d2a3aff5be569f463fe82bf086f1c81bcd6e7e2c51092c25ce16f193ac4982a1",
+    "signoff.json": "8eb1c072676aa3ab2fbb5a9ca28ea07f7eeb06a37e129ccba18ebd782b9f3f8b",
+    "netgen-lvs.rpt": "b287c048b264b9de3c6a1a780aed23fd2e7308d0deb161470cfa45c1ff03abd9",
+    "deck-drc.lyrdb": "5baa3c21ab0bb38f54183d3e1429860fae9592d1a60c76cea3a0062dded7d76b",
+    "macro-only-drc.lyrdb": "098218d4bb7ac19ac371c14153d0c718728f44e3272ebce660f3dc3766d35b08"
+  },
+  "checks": {
+    "router_drc": {
+      "status": "pass",
+      "evidence": {}
+    },
+    "timing_tt_nominal": {
+      "status": "pass",
+      "evidence": {
+        "wns_by_sense_ns": {
+          "setup": 14.7606,
+          "hold": 0.1398
+        },
+        "tns_setup_hold_ns": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "constraint_coverage": {
+      "status": "pass",
+      "evidence": {
+        "unexplained": 0,
+        "explained": {
+          "inputs": [
+            "rst_n",
+            "uart_rst_n",
+            "uart_rx"
+          ],
+          "unclocked": [
+            "u_bus.u_sram.g_macro.u_mem.u_macro/clk1"
+          ],
+          "endpoints": [
+            "_27705_/D",
+            "_27707_/D",
+            "_27894_/D",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[0]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[1]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[2]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[3]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[4]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[5]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[6]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[7]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/csb1"
+          ]
+        },
+        "static_driver_check": "static-timing.log"
+      }
+    },
+    "cdc": {
+      "status": "pass",
+      "evidence": "cdc-summary.json"
+    },
+    "antenna": {
+      "status": "pass",
+      "evidence": [
+        "0",
+        "0"
+      ]
+    },
+    "streamout": {
+      "status": "pass",
+      "evidence": "4ddad57871b590fa57098445ce4f2c256b527b0a613bc84141241be88bc5ff69"
+    },
+    "layout_image": {
+      "status": "pass",
+      "evidence": "a54db53e1ed016d5dd4eb21c785c8d849829788ea9d2c1e13f028c80ca7f2d7e"
+    },
+    "gds_supply_isolation": {
+      "status": "pass",
+      "evidence": "Distinct VDD and VSS networks on streamed li1 through met5"
+    },
+    "deck_drc": {
+      "status": "fail",
+      "failure": "79522 geometry markers, including 79522 reproduced in the locked SRAM GDS and 0 unique to the assembly"
+    },
+    "lvs_reference": {
+      "status": "pass",
+      "evidence": "0091984d6acd690c032f049c0f877db88298d56553955a037e555bfeafc482ff"
+    },
+    "lvs": {
+      "status": "pass",
+      "evidence": {
+        "scope": "Magic full GDS extraction against transistor-level HD and SRAM SPICE",
+        "reference_sha256": "622ddb8dddc5e8c7df6f6530c7ee46967082a36f1af839b081c8eaa76a09e3e2",
+        "setup_sha256": "7a33f3f54fab57a9d9b0887ac7b7b64ce6c454110e8b7f01f3cfb90a1282dc94",
+        "tool_exit_codes": {
+          "magic": 0,
+          "netgen": 0
+        }
+      }
+    },
+    "postroute_gls_1ps": {
+      "status": "pass",
+      "evidence": "gls-1ps/soc-smoke.vcd"
+    },
+    "postroute_gls_zero_delay": {
+      "status": "pass",
+      "evidence": "gls-zero-delay/soc-smoke.vcd"
+    }
+  },
+  "klayout_lvs_diagnostic": {
+    "exit": 1,
+    "soc_top_cross_reference": "Skipped"
+  },
+  "physical_route_li1_wire_segments": 0,
+  "drc_origin": {
+    "assembled_markers": 79522,
+    "standalone_macro_markers": 79522,
+    "identical_hierarchical_markers": 79522,
+    "assembled_only_markers": 0,
+    "macro_only_markers": 0,
+    "assembled_by_rule": {
+      "'ct.4'": 264,
+      "'li.1'": 8524,
+      "'li.3'": 2082,
+      "'li.5'": 2,
+      "'m1.4'": 68650
+    }
+  },
+  "netgen_comparison": {
+    "soc_top": {
+      "devices_per_side": 17389,
+      "nets_per_side": 17208,
+      "pins_per_side": 9,
+      "result": "Circuits match uniquely."
+    },
+    "sky130_sram_1kbyte_1rw1r_32x256_8": {
+      "devices_per_side": 88365,
+      "nets_per_side": 19017,
+      "result": "Netlists match with 54 symmetries."
+    }
+  },
+  "antenna_route_progress": {
+    "measured_target_passes": [
+      {
+        "checkpoint": "macro-reg",
+        "nets": 29,
+        "pins": 42,
+        "router_drc_bytes": 0
+      },
+      {
+        "checkpoint": "antenna-pass-1",
+        "nets": 19,
+        "pins": 24,
+        "router_drc_bytes": 0
+      },
+      {
+        "checkpoint": "antenna-pass-2",
+        "nets": 11,
+        "pins": 12,
+        "router_drc_bytes": 0
+      },
+      {
+        "checkpoint": "antenna-pass-3",
+        "nets": 3,
+        "pins": 4,
+        "router_drc_bytes": 0
+      }
+    ],
+    "post_detailed_passes": [
+      {
+        "checkpoint": "antenna-pass-3",
+        "nets": 3,
+        "pins": 4,
+        "router_drc_bytes": 0
+      },
+      {
+        "checkpoint": "antenna-post-pass-1",
+        "nets": 1,
+        "pins": 1,
+        "router_drc_bytes": 0
+      },
+      {
+        "checkpoint": "antenna-post-pass-2",
+        "nets": 0,
+        "pins": 0,
+        "router_drc_bytes": 0
+      }
+    ]
+  },
+  "raw_pipeline_exits": [
+    "preflight pipeline=0 command=0 tee=0",
+    "antenna-targeted pipeline=1 command=1 tee=0",
+    "antenna-post-detailed pipeline=0 command=0 tee=0",
+    "signoff pipeline=1 command=1 tee=0",
+    "nix pipeline=1 nix=1 tee=0"
+  ],
+  "release_qualified": false
+}

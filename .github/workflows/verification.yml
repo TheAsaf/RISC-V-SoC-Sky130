@@ -2,7 +2,7 @@ name: Phase 5 verification closure
 
 on:
   push:
-    branches: [phase-6/signoff]
+    branches: [phase-6/signoff, phase-6/closure]
     paths: ['formal/**', 'tb/**', 'scripts/verify_phase5.py', 'scripts/collect_coverage.py', 'Makefile', '.github/workflows/verification.yml']
   pull_request:
   workflow_dispatch:
@@ -21,6 +21,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Fetch the exact RTL replay baselines
+        run: |
+          original=7de97c73699fdbdb86e2729457f9f2758f9071a9
+          phase1=c97df1aa7eba951561e8ee65d8c76b9400f252b2
+          git fetch --no-tags --depth=1 origin "$original" "$phase1"
+          git cat-file -e "$original:rtl/uart_top.v"
+          git cat-file -e "$phase1:rtl/soc_bus.v"
 
       - name: Record the runner and locked revisions
         id: setup

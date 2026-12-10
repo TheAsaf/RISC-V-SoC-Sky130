@@ -59,8 +59,11 @@ def main():
             HOLD_MARGIN_NS=str(release["hold_margin_ns"]),
             ANTENNA_MARGIN_PERCENT=str(release["antenna_margin_percent"]),
         )
+        antenna_targets = required_file(ROOT / release["antenna_targets"])
+        env["ANTENNA_TARGETS"] = str(antenna_targets)
         (BUILD / "configuration.json").write_text(json.dumps({
             **variant, **release, "mapped_netlist_sha256": sha256(netlist),
+            "antenna_targets_sha256": sha256(antenna_targets),
             "macro_views_sha256": {name: sha256(path) for name, path in views.items()},
             "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "github_run_id": os.environ.get("GITHUB_RUN_ID"),

@@ -10,7 +10,7 @@ The matched `uart_smoke` experiment moved only the SRAM from `[115, 110]` to `[1
 
 ![Router overflow before and after the SRAM move](../images/phase5-congestion.png)
 
-The Phase 5 `gls_smoke` routed baseline had **5,261 detailed-router DRC markers**, including shorts, and passed post-route zero-delay GLS on the pinned runner. The first Phase 6 implementation added met1 follow-pin power rails, applied one site of padding on each side of standard cells, lowered placement density from 0.50 to 0.46 and let the detailed router continue through repair iteration 7. At 25/10 MHz the pinned detailed router reported **zero markers**, and the routed database, DEF and Verilog were exported. Its timing reporting step exited `1` because the locked OpenSTA expects `-group_count`. That checkpoint is used for subsequent independent checks. [Phase 5 baseline `74fcd9b`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48297092648) · [Phase 6 route `84690af`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821) · [Routed database and raw reports](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821/artifacts/16284564392)
+The Phase 5 `gls_smoke` routed baseline had **5,261 detailed-router DRC markers**. Of those, **3,880 were shorts** and 3,394 short markers were on met1. The densest concentration was south of the moved SRAM, with 2,147 short marker origins in the 400–600 µm by 100–200 µm region. Sixty-eight shorts named VDD or VSS. This pointed to local cell-pin and rail routing pressure across the standard-cell rows. The Phase 5 baseline also passed post-route zero-delay GLS. The first Phase 6 implementation added met1 follow-pin power rails, applied one site of padding on each side of standard cells, lowered placement density from 0.50 to 0.46 and let the detailed router continue through repair iteration 7. At 25/10 MHz the pinned detailed router reported **zero markers**, and the routed database, DEF and Verilog were exported. Its timing reporting step exited `1` because the locked OpenSTA expects `-group_count`. That checkpoint is used for subsequent independent checks. [Phase 5 baseline `74fcd9b`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48297092648) · [Before DRC counts and locations](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48297092648/artifacts/16284751847) · [Phase 6 route `84690af`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821) · [Routed database and raw reports](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48303574821/artifacts/16284564392)
 
 ## Routed checkpoint
 
@@ -48,7 +48,25 @@ The per-path reports were replayed with OpenSTA against the two pinned routed da
 
 The repair run also passed the CDC audit and detailed-router DRC, and retained nine extracted antenna violations. Its first netlist export produced duplicate VDD/VSS declarations during PDN regeneration, so the GLS compiler exited `2` on this checkpoint. The route recipe now avoids the duplicate power ports. [Timing-repair run](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592119) · [Raw repair and signoff evidence](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307592119/artifacts/16288477682)
 
-Router DRC, extracted setup and hold, standalone layout-deck DRC, LVS, antenna, CDC and GLS each have separate acceptance criteria. The release gate requires a single implementation that passes them together. The rest of the PPA sweep follows that gate.
+## Final candidate at 25 MHz system / 10 MHz UART
+
+The pinned Linux x86-64 workflow tested commit `02d8844e79178bc3cad7760c8d035f0c4d6580ea`. Global overflow was zero, detailed routing wired all **16,965** multi-terminal signal nets, and OpenROAD found all VDD and VSS shapes connected. The constraint audit found zero unexplained endpoints. Both GLS jobs used the target clocks and passed the boot signature, byte-exact UART DMA loopback, DONE, and four IRQ acknowledgements. [Candidate CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617) · [Raw reports, GDS, VCDs and exit codes](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617/artifacts/16291873902)
+
+| Check | Outcome |
+|---|---|
+| Global / detailed routing | Pass. Zero overflow, 32.67% aggregate global routing usage, zero detailed-router DRC markers. |
+| Setup / hold, TT 1.8 V / 25 °C, nominal RC | Pass. Worst slack +14.9854 ns setup and +0.0360 ns hold. Both TNS values are zero. |
+| CDC | Pass. Gray-pointer checks and path exceptions reviewed against the routed topology. See `cdc-summary.json` in the artifact. |
+| Functional post-route GLS | Pass at zero delay and with a 1 ps sequential model delay. |
+| KLayout layout-deck DRC | Fail. All 79,522 markers match the locked standalone SRAM GDS by cell, rule and geometry. The assembled GDS contributes zero additional markers in this deck. The largest group is `m1.4` with 68,650 markers. |
+| KLayout LVS | Fail, exit `1` with `Netlists don't match`. The cross-reference lists schematic-only `conb_1`, `diode_2` and `tapvpwrvgnd_1` cells. The `soc_top` comparison is skipped. |
+| OpenROAD antenna | Fail, 15 nets and 16 pins. The largest reported ratio is 1008.51 against a limit of 400 at `_14947_/A2` on met2. |
+
+The same reset launch/capture path in the final candidate has setup slack **+32.7319 ns** and hold slack **+1.5025 ns**. Non-filler standard-cell masters occupy **176,324.1088 µm²**, SRAM occupies **190,712.55 µm²**, and the die is **807,500 µm²**. The area query reads master bounding boxes from the pinned routed ODB. [Candidate setup](evidence/reset-candidate-setup.rpt) · [Candidate hold](evidence/reset-candidate-hold.rpt) · [Timing and area CSV](../results/phase6-timing-comparison.csv) · [Candidate summary](../results/phase6-candidate.json)
+
+![Upper metal rendered from the final candidate's streamed GDS](../images/phase6-candidate-layout.png)
+
+The runner recorded exit `0` for preflight, firmware and route, and exit `2` for aggregate signoff. Every `tee` exited `0`. The outer Nix invocation exited `1`. The release gate requires zero layout DRC and antenna violations and a matching LVS result on this same build. The full frequency, utilization and synthesis-strategy sweep and power measurement remain open pending that gate.
 
 ```sh
 make firmware APP=gls_smoke

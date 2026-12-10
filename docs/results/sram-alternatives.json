@@ -1,0 +1,112 @@
+{
+  "pdk_revision": "0fe599b2afb6708d281543108caf8310912f54af",
+  "deck_sha256": "81cf4f998fc6fb6925ccc8618afba3dc8530058db1d0e31dc1f6ad5299e52372",
+  "streamout_map_sha256": "80a0e06eb733f1ebd3b37f971162112dee2ec0834751ac54ae71a3eead6fbf14",
+  "platform": "Darwin arm64, diagnostic replay",
+  "klayout": "0.30.7",
+  "macro_artefacts": [
+    {
+      "name": "sky130_sram_1kbyte_1rw1r_32x256_8",
+      "source": "Ciel-installed Sky130A",
+      "gds_sha256": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7",
+      "klayout_exit": 0,
+      "markers": 79522,
+      "by_rule": {
+        "ct.4": 264,
+        "li.1": 8524,
+        "li.3": 2082,
+        "li.5": 2,
+        "m1.4": 68650
+      },
+      "magic_full_drc_count": 1134500
+    },
+    {
+      "name": "sky130_sram_1kbyte_1rw1r_8x1024_8",
+      "source": "Ciel-installed Sky130A",
+      "gds_sha256": "25aa3ac6af67b408a1ec8cdb6462d828680b4e24b4b2a2128c318804f9856a0c",
+      "klayout_exit": 0,
+      "markers": 79522,
+      "by_rule": {
+        "ct.4": 264,
+        "li.1": 8524,
+        "li.3": 2082,
+        "li.5": 2,
+        "m1.4": 68650
+      }
+    },
+    {
+      "name": "sky130_sram_2kbyte_1rw1r_32x512_8",
+      "source": "Ciel-installed Sky130A",
+      "gds_sha256": "4c98e84a24642dad682b906386a4cd3821a46fa1671eab7b31abaf74de339c3c",
+      "klayout_exit": 0,
+      "markers": 154466,
+      "by_rule": {
+        "ct.4": 264,
+        "li.1": 16780,
+        "li.3": 2210,
+        "li.5": 2,
+        "m1.4": 135210
+      }
+    },
+    {
+      "name": "sram_1rw1r_32_256_8_sky130",
+      "source": "Ciel-installed Sky130A",
+      "gds_sha256": "3d102bc90c1a0a05e74fbdea547315b864cbef6467e04faec3d1c9e01869bf60",
+      "klayout_exit": 0,
+      "markers": 79522,
+      "by_rule": {
+        "ct.4": 264,
+        "li.1": 8524,
+        "li.3": 2082,
+        "li.5": 2,
+        "m1.4": 68650
+      },
+      "scoreboard_and_cold_boot_exit": 0,
+      "all_dma_modes_exit": 0
+    },
+    {
+      "name": "sky130_sram_1kbyte_1rw1r_32x256_8",
+      "source": "VLSIDA/sky130_sram_macros@965df150c754fe2b3f93a0bd1f9883eb114279b2",
+      "gds_sha256": "f05100d51cca469d8832f6494680e30ee9df3e38baca0e086deda4fb2b8edf21",
+      "klayout_exit": 0,
+      "markers": 79522,
+      "by_rule": {
+        "ct.4": 264,
+        "li.1": 8524,
+        "li.3": 2082,
+        "li.5": 2,
+        "m1.4": 68650
+      },
+      "same_def_streamout": {
+        "physical_baseline": "02d8844e79178bc3cad7760c8d035f0c4d6580ea",
+        "markers": 79522,
+        "by_rule": {
+          "ct.4": 264,
+          "li.1": 8524,
+          "li.3": 2082,
+          "li.5": 2,
+          "m1.4": 68650
+        }
+      }
+    },
+    {
+      "name": "sram22_256x32m4w8",
+      "source": "ucb-substrate/sram22_sky130_macros@de0a9a7cdabf941c807a5ab35864f80d97fccfea",
+      "gds_sha256": "fdce2603a8750c3ac24d950c67255d58fde1647e98bb45255376a55f94e440ed",
+      "klayout_exit": 0,
+      "markers": 18203,
+      "by_rule": {
+        "li.1": 15092,
+        "li.3": 425,
+        "li.5": 4,
+        "m1.4": 504,
+        "m2.4": 2178
+      },
+      "scoreboard_and_cold_boot_exit": 0,
+      "all_dma_modes_exit": 0,
+      "magic_full_drc_count": 866103
+    }
+  ],
+  "integration_boot_rom_sha256": "26454d5384a57f66bceadbb613b4f4d994f030ba68ec7952cdc7b1d9c032e307",
+  "integration_dma_rom_sha256": "7962e34af4d7c7c5398610086997868954900b6969f96d745e8e61bd07ee8c6c"
+}

@@ -1,0 +1,173 @@
+{
+  "scope": "native diagnostic on one routed and filled GDS, physical release blocked",
+  "physical_baseline_commit": "02d8844e79178bc3cad7760c8d035f0c4d6580ea",
+  "physical_baseline_ci": 48311414617,
+  "physical_baseline_artifact": 16291873902,
+  "checker_source_at_start": "ffa4c3e56a49da157016f64a37a68ed640f78b00",
+  "openroad_commit": "dcf36133a369abc8f3c5e5738cd4d82e4903c0e0",
+  "magic_version": "8.3.623",
+  "netgen_version": "1.5.316",
+  "klayout_version": "0.30.7",
+  "process_corner": "TT 1.8 V 25 C / nominal RC only",
+  "release_configuration": {
+    "mem_impl": 2,
+    "die_area_um": [
+      0,
+      0,
+      950,
+      850
+    ],
+    "core_area_um": [
+      20,
+      20,
+      930,
+      830
+    ],
+    "macro_location_um": [
+      115,
+      206
+    ],
+    "system_period_ns": 40,
+    "uart_period_ns": 100,
+    "placement_density": 0.46,
+    "cell_padding_sites": 1,
+    "detail_route_end_iter": 16,
+    "hold_margin_ns": 0.2,
+    "antenna_margin_percent": 25,
+    "mapped_netlist_sha256": "24dc4e16a27f915006977643448ca98ca1664ae04202a5dd29cc7ed56a457912",
+    "macro_views_sha256": {
+      "lef": "f5389fa908c5876ef034c487b4363e755b3e13bf88ba924815c6fcea17965b92",
+      "gds": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7",
+      "model": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb",
+      "liberty_tt": "f36f91f35700d936c1c82aeaffed0084b938aceed60551588ae9a02cbd706f56",
+      "spice": "40ca6e140b45a85adfa0f70095bbf13d6270a79f0a30e3344f164cfc250afcf5"
+    },
+    "git_commit": "02d8844e79178bc3cad7760c8d035f0c4d6580ea",
+    "github_run_id": null,
+    "implementation_source": "native post-detailed antenna repair from the pinned baseline",
+    "openroad_commit": "dcf36133a369abc8f3c5e5738cd4d82e4903c0e0",
+    "native": true
+  },
+  "same_build_sha256": {
+    "routed.odb": "a4536cc482087ffbd7556c28f823c0af661fa655ab2d0228bdf8964943996fbd",
+    "routed.def": "937b292264d6501a94591ead695f0dd4803821e4132266fc4153a9f5bb5ac8ad",
+    "routed.gds": "256cf8c95648f4cfdc698d9c19460218ab9f57282d489384879090770a1dead8",
+    "routed.v": "15db699b7e7b5001cd4746e408376d9071cebbb9a29b89fa6bae062adb6b9c36",
+    "routed.spef": "f38dc0fabaa9c780833be5744f999313c10466e8674ec19d3922b472dbda82ec",
+    "active.sdc": "6b04b2f75d0c133caac13c1bf5d14bb6d125e3f185f38661563e08ddd4a30139",
+    "routed-layout.svg": "043a78197bc6ea994e394edff9beb0183873145ddbfdcdb8317e6aa1e4d21a9b"
+  },
+  "diagnostic_repair_counts": [
+    "15/16 original",
+    "43/62 first targeted",
+    "14/20 second targeted",
+    "6/8 third targeted",
+    "0/0 direct repair with 56 diodes from 6/8 checkpoint"
+  ],
+  "extract_and_compare": {
+    "root": "soc_top",
+    "devices_per_side": 17397,
+    "nets_per_side": 17208,
+    "result": "Circuits match uniquely."
+  },
+  "checks": {
+    "router_drc": {
+      "status": "pass",
+      "evidence": {}
+    },
+    "timing_tt_nominal": {
+      "status": "pass",
+      "evidence": {
+        "wns_by_sense_ns": {
+          "setup": 15.3008,
+          "hold": 0.1393
+        },
+        "tns_setup_hold_ns": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "constraint_coverage": {
+      "status": "pass",
+      "evidence": {
+        "unexplained": 0,
+        "explained": {
+          "inputs": [
+            "rst_n",
+            "uart_rst_n",
+            "uart_rx"
+          ],
+          "unclocked": [
+            "u_bus.u_sram.g_macro.u_mem.u_macro/clk1"
+          ],
+          "endpoints": []
+        },
+        "static_driver_check": "static-timing.log"
+      }
+    },
+    "cdc": {
+      "status": "pass",
+      "evidence": "cdc-summary.json"
+    },
+    "antenna": {
+      "status": "pass",
+      "evidence": [
+        "0",
+        "0"
+      ]
+    },
+    "streamout": {
+      "status": "pass",
+      "evidence": "256cf8c95648f4cfdc698d9c19460218ab9f57282d489384879090770a1dead8"
+    },
+    "layout_image": {
+      "status": "pass",
+      "evidence": "043a78197bc6ea994e394edff9beb0183873145ddbfdcdb8317e6aa1e4d21a9b"
+    },
+    "deck_drc": {
+      "status": "fail",
+      "failure": "79522 geometry markers, including 79522 reproduced in the locked SRAM GDS and 0 unique to the assembly"
+    },
+    "lvs_reference": {
+      "status": "pass",
+      "evidence": "55c1b0d15b228556d0f715665711da782bbcd15ffd65ad5cb3a453561cd23c7b"
+    },
+    "lvs": {
+      "status": "pass",
+      "evidence": {
+        "scope": "Magic full GDS extraction against transistor-level HD and SRAM SPICE",
+        "reference_sha256": "fbce61559b5de29e77dfc697e089ff093eeb26b0b867d47374921f17e7ade3c2",
+        "setup_sha256": "7a33f3f54fab57a9d9b0887ac7b7b64ce6c454110e8b7f01f3cfb90a1282dc94",
+        "tool_exit_codes": {
+          "magic": 0,
+          "netgen": 0
+        }
+      }
+    },
+    "postroute_gls_1ps": {
+      "status": "fail",
+      "failure": "Native Icarus exit 4. Elaboration failed at the two debug reads of mem before its declaration."
+    },
+    "postroute_gls_zero_delay": {
+      "status": "fail",
+      "failure": "Native Icarus exit 4. Elaboration failed at the two debug reads of mem before its declaration."
+    }
+  },
+  "gls_declaration_order_replay": {
+    "simulator": "Icarus Verilog 13.0 (Darwin arm64)",
+    "model_source_sha256": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb",
+    "replay_model_sha256": "a50824d4e8b014444f7519baa9e5ea908b835f04cf190014fb0af3c5e46c73f6",
+    "difference": "Moved the memory declaration before two existing debug display statements that access it.",
+    "zero_delay_exit": 0,
+    "sequential_unit_delay_1ps_exit": 0
+  },
+  "stage_exit_codes": {
+    "post_detailed_repair": 0,
+    "final_fill_and_sta": 0,
+    "aggregate_unmodified_native_check": 1,
+    "original_model_gls_compile_1ps": 4,
+    "original_model_gls_compile_zero_delay": 4
+  },
+  "release_qualified": false
+}

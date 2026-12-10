@@ -9,6 +9,8 @@ SUITE ?= uart
 TEST ?= cold-boot-uart
 MEM ?= ff-comb
 PDK_ROOT ?= $(HOME)/.ciel
+PHYSICAL_BUILD ?= build/phase6/macro-reg
+COVERAGE_REPORT ?= build/phase5/coverage/coverage.json
 export PDK_ROOT YOSYS
 
 .PHONY: cdc-check bench dma-area preflight legacy-regression audit-ff synth check-reports macro-floorplan linux-synth firmware unit e2e baseline-collisions physical
@@ -98,7 +100,12 @@ coverage-check:
 .PHONY: check-physical
 check-physical:
 	@test "$(VARIANT)" = macro-reg && test "$(PROFILE)" = release
-	$(PYTHON) scripts/check_physical.py
+	$(PYTHON) scripts/check_physical.py --build "$(PHYSICAL_BUILD)"
+
+.PHONY: release-check
+release-check:
+	$(PYTHON) scripts/check_release.py "$(PHYSICAL_BUILD)" "$(COVERAGE_REPORT)"
+	$(MAKE) lint formal reproduce-bug
 
 .PHONY: lint
 lint: firmware

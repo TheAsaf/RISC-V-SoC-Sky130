@@ -22,9 +22,9 @@ def sc_view(kind, name):
     return required_file(sky130_root() / "libs.ref" / SC / kind / name)
 
 
-def run_logged(command, path, env=None):
+def run_logged(command, path, env=None, *, cwd=ROOT):
     with path.open("w") as log:
-        process = subprocess.Popen(command, cwd=ROOT, env=env, text=True,
+        process = subprocess.Popen(command, cwd=cwd, env=env, text=True,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         assert process.stdout is not None
         with process.stdout:

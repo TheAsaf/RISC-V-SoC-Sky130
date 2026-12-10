@@ -1,3 +1,4 @@
 state,implementation_commit,ci_run,artifact,system_period_ns,uart_period_ns,corner,rc,setup_worst_ns,setup_tns_ns,hold_worst_ns,hold_tns_ns,target_setup_slack_ns,target_hold_slack_ns,global_usage_percent,router_drc,antenna_nets,antenna_pins,standard_nonfiller_area_um2,filler_area_um2,macro_area_um2,die_area_um2
 initial,84690af8722d86bfa88feedac5df8803ada6908a,48307592195,16287461744,40,100,TT_1p8V_25C,nominal,-16.7960,-4675.9980,0.1501,0,-16.7960,10.5209,32.06,0,128,171,146112.6336,0,190712.5500,807500.0
 repaired,314421875308c6cd02d63cded180615fc33237fe,48307592119,16288477682,40,100,TT_1p8V_25C,nominal,15.1523,0,0.0688,0,32.7465,1.4831,32.67,0,9,9,175614.6784,359735.0144,190712.5500,807500.0
+candidate,02d8844e79178bc3cad7760c8d035f0c4d6580ea,48311414617,16291873902,40,100,TT_1p8V_25C,nominal,14.9854,0,0.0360,0,32.7319,1.5025,32.67,0,15,16,176324.1088,359025.5840,190712.5500,807500.0
