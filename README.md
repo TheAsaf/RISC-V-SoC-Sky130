@@ -1,6 +1,6 @@
 # DMA-enabled RISC-V SoC on Sky130
 
-![Sky130 SoC. Upper metal rendered from the pinned closure GDS](docs/images/phase6-pinned-antenna-clean-layout.png)
+![Sky130 SoC. Upper metal rendered from the pinned closure GDS](docs/images/phase6-closure-layout.png)
 
 *Actual met3–met5 geometry from the pinned 25 MHz system / 10 MHz UART closure route. The dashed outline is the SRAM. [Figure source and reproduction](docs/portfolio.md#routed-gds).*
 
@@ -10,9 +10,9 @@ A PicoRV32 RV32I SoC boots firmware from on-chip ROM and uses a two-initiator AH
 |---|---|
 | **78/78 verification bins** across 64 seeds | [Coverage, proofs and replay commands](docs/verification/coverage.md) |
 | **4,788 CPU cycles saved** by DMA on a contended 256-byte SRAM copy | [Matched benchmark and DMA contract](docs/spec/dma.md) |
-| **+14.7124 ns setup**, **+0.1383 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/signoff-closure.md#antenna-clean-pinned-linux-checkpoint) |
+| **+14.7606 ns setup**, **+0.1398 ns hold** at 25/10 MHz, TT nominal | [Extracted timing and raw reports](docs/physical/signoff-closure.md#pinned-linux-closure-candidate) |
 | **5,261 → 0 detailed-router markers** on the physical baseline | [Routing change and signoff findings](docs/physical/timing-closure.md#congestion-and-routing) |
-| **0 antenna violations** in pinned Linux. A separate native checkpoint also passed LVS. | [Native signoff evidence](docs/physical/signoff-closure.md#antenna-clean-native-checkpoint) |
+| **0 antenna violations** and a unique **`soc_top` LVS match** on one routed GDS | [Physical signoff evidence](docs/physical/signoff-closure.md#pinned-linux-closure-candidate) |
 
 | Reviewer | Start here |
 |---|---|
@@ -71,7 +71,7 @@ The reset waveform is from Phase 4 commit `7d2e489856acacc7a884b023c674378685101
 
 The `macro-reg` candidate closed routing and TT timing at 25 MHz system / 10 MHz UART. It passed the CDC constraint audit and the two post-route functional simulation modes. The measured die area is 0.8075 mm², including 0.1907 mm² for the SRAM. The matching reset path improved from −16.7960 ns to +32.7319 ns after buffering and upsizing. [Signoff report and timing case study](docs/physical/timing-closure.md) · [Pinned CI and raw artifacts](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48311414617)
 
-The pinned Linux route passes antenna, timing, CDC and GLS. Whole-GDS DRC and LVS remain open on that route. A separate antenna-clean native checkpoint passes Magic/Netgen LVS and contributes zero additional DRC markers outside the SRAM. The PPA sweep and `v2.0.0` depend on a clean signoff build. [Closure report](docs/physical/signoff-closure.md) · [Candidate measurements and exit codes](docs/results/phase6-candidate.json)
+The pinned Linux closure build passes Magic/Netgen LVS, antenna, extracted timing, CDC and both post-route GLS modes. The GDS deck reports **79,522 markers**, all reproduced in the locked standalone SRAM, with **zero assembly-only markers**. The SRAM DRC result blocks the PPA sweep and `v2.0.0`. [Closure report](docs/physical/signoff-closure.md#pinned-linux-closure-candidate) · [Configuration, hashes and exit codes](docs/results/phase6-closure-candidate.json)
 
 ## Reproduce
 

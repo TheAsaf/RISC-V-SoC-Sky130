@@ -4,15 +4,15 @@ The figures use measured tool output. The links identify the tested RTL, firmwar
 
 ## Routed GDS
 
-![Upper metal of the routed SoC and SRAM outline](images/phase6-pinned-antenna-clean-layout.png)
+![Upper metal of the routed SoC and SRAM outline](images/phase6-closure-layout.png)
 
-The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. The pinned 25 MHz system / 10 MHz UART closure route passed antenna, timing, CDC and GLS at TT nominal RC. Full signoff findings appear in the closure report. [Tested commit `019a861`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/019a861e6db7aa5bc269c3203be1e55c0fa44853) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399) · [Closure report](physical/signoff-closure.md)
+The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. This pinned 25 MHz system / 10 MHz UART build passes Magic/Netgen LVS, antenna, timing, CDC and GLS at TT nominal RC. The whole-GDS deck reports 79,522 SRAM-internal markers. [Tested commit `d972d12`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/d972d129dc363824ff8fd0b8b74d9783056b60ae) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645/artifacts/16395300918) · [Closure report](physical/signoff-closure.md#pinned-linux-closure-candidate)
 
 ```sh
-SIGNOFF_BUILD="$PWD/closure-artifact/phase6/antenna-post-pass-1" \
+SIGNOFF_BUILD="$PWD/closure-artifact/phase6/antenna-post-pass-2" \
   SRAM_CELL=sky130_sram_1kbyte_1rw1r_32x256_8 \
   klayout -b -r scripts/render_klayout.py
-rsvg-convert -w 960 closure-artifact/phase6/antenna-post-pass-1/routed-layout.svg -o routed-layout.png
+rsvg-convert -w 960 closure-artifact/phase6/antenna-post-pass-2/routed-layout.svg -o routed-layout.png
 ```
 
 ## Floorplan and congestion
@@ -76,6 +76,7 @@ python3 scripts/render_signoff_evidence.py synchronizer \
 The trace presents the collision at step 42 and the low flag and readback at step 43. SMTBMC reports the failed sampled assertion at step 44. The original simulation and formal run expose the failure, and the corrected RTL gives the arriving event priority. [Original RTL `7de97c7`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/7de97c73699fdbdb86e2729457f9f2758f9071a9) · [Verification commit `57fa8bd` and CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764) · [Raw BMC trace and proof logs](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48307453764/artifacts/16285952387)
 
 ```sh
+git fetch --no-tags --depth=1 origin 7de97c73699fdbdb86e2729457f9f2758f9071a9
 python3 scripts/verify_phase5.py formal-counterexample
 python3 scripts/render_signoff_evidence.py counterexample docs/verification/uart-w1c-original.vcd \
   --output uart-w1c-counterexample.png

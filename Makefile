@@ -100,7 +100,7 @@ coverage-check:
 .PHONY: check-physical
 check-physical:
 	@test "$(VARIANT)" = macro-reg && test "$(PROFILE)" = release
-	$(PYTHON) scripts/check_physical.py
+	$(PYTHON) scripts/check_physical.py --build "$(PHYSICAL_BUILD)"
 
 .PHONY: release-check
 release-check:

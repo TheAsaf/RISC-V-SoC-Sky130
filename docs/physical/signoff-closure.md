@@ -4,6 +4,38 @@ The physical baseline is `02d8844e79178bc3cad7760c8d035f0c4d6580ea` at 40 ns sys
 
 The closure experiment uses the same memory interface, clock constraints, die, macro position, mapped design, and locked PDK. It supplies the complete reference for LVS and uses the detailed-route antenna report to place additional diodes before repeating global and detailed routing. [Closure CI at `f98406817e0f1426a60834e6e91870955ae62b40`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205) · [Raw implementation artifact](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048)
 
+## Pinned Linux closure candidate
+
+Pinned Linux x86-64 CI tested `d972d129dc363824ff8fd0b8b74d9783056b60ae` and selected `phase6/antenna-post-pass-2`. All checks in the table use that implementation. The build uses OpenLane 2.3.10, OpenROAD `edf00dff`, Sky130A `0fe599b2`, a 950 × 850 µm die, a placement density setting of 0.46, and the SRAM origin at (115, 206) µm. The 40 ns system and 100 ns UART periods use extracted nominal RC and the SRAM TT 1.8 V / 25 °C Liberty. The LEF, GDS, Verilog and SPICE views are locked by hash. [Tested commit](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/d972d129dc363824ff8fd0b8b74d9783056b60ae) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645) · [Raw reports and implementation](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645/artifacts/16395300918) · [Configuration, hashes and exits](../results/phase6-closure-candidate.json)
+
+| Check | Result on `antenna-post-pass-2` |
+|---|---|
+| Detailed-router DRC and antenna | **Pass.** Zero detailed-router markers, zero violating nets, zero violating pins. |
+| Streamed supply isolation | **Pass.** Separate VDD and VSS networks across li1–met5. Both grids are connected, and the DEF has zero routed li1 wire segments. |
+| Extracted setup and hold | **Pass.** +14.7606 ns setup and +0.1398 ns hold worst slack. Both TNS values are 0 ns at TT nominal RC. |
+| CDC and constraint coverage | **Pass.** All 20 Gray-pointer paths are timed, the negative control masks those paths, and zero timing endpoints are unexplained. |
+| Post-route GLS | **Pass.** Zero-delay and 1 ps sequential unit-delay runs with the locked macro model terminate with `UVPCR`, byte-exact DMA loopback, and four acknowledged IRQs. |
+| Magic/Netgen LVS | **Pass.** `soc_top` matched uniquely with 17,389 devices, 17,208 nets and all nine pins on each side. Netgen also matched the SRAM with 88,365 devices and 19,017 nets per side after device merging. |
+| Whole-GDS DRC | **Open.** 79,522 markers. The same deck reproduces all 79,522 in the standalone SRAM and reports zero assembly-only markers. |
+| KLayout LVS cross-check | **Diagnostic failure.** The deck exits `1` and skips the top comparison after lower-cell mismatches in its CDL/SPICE interpretation. The Magic/Netgen result above is the completed top comparison. |
+
+The before-and-after route check compared the earlier antenna-clean build and the selected corrected build. Restoring explicit met1–met4 limits removed the earlier 9,296 li1 routing segments, the `li.3` assembly marker, and the extracted supply merge. The original baseline had 15 violating antenna nets and 16 pins. The loaded checkpoint had 29 nets and 42 pins. The measured-target runs progressed through 19/24, 11/12, and 3/4 nets/pins. The two post-detailed passes inserted 36 and two diodes and reduced the counts to 1/1 and 0/0. [Earlier GDS and failure logs](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399) · [Corrected routing, extracted netlists and GDS](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645/artifacts/16395300918)
+
+```text
+preflight pipeline=0 command=0 tee=0
+antenna-targeted pipeline=1 command=1 tee=0
+antenna-post-detailed pipeline=0 command=0 tee=0
+signoff pipeline=1 command=1 tee=0
+nix pipeline=1 nix=1 tee=0
+```
+
+The targeted stage exit records the intermediate 3-net result. The post-detailed stage closes antenna. Magic and Netgen both exited `0`. The DRC deck executed successfully, and the marker-count assertion returns the final signoff failure. To replay the preserved implementation with the pinned tools, download the CI artifact into `closure-artifact`. The workflow records the exact route repair and selection commands. [Checkpoint replay workflow](../../.github/workflows/phase6-checkpoint.yml)
+
+```sh
+make check-physical VARIANT=macro-reg PROFILE=release \
+  PHYSICAL_BUILD=closure-artifact/phase6/antenna-post-pass-2
+```
+
 ## GDS design rules
 
 The current `sky130A.lydrc` uses BEOL and off-grid checks. It reads local interconnect and met1 from drawing-purpose geometry on GDS layers 67 and 68 and explicitly excludes label data type 5 and cut data type 44 from those conductor layers. It reads mcon from 67/44 and licon from 66/44. The DEF stream-out map uses 67/20 for li1, 67/44 for mcon and 68/20 for met1. Standalone verification reads each delivered macro GDS directly, independently of the DEF map and the top-level placement.
