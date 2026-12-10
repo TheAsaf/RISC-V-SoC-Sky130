@@ -76,6 +76,17 @@ Pinned OpenROAD `edf00dff` at commit `019a861e6db7aa5bc269c3203be1e55c0fa44853` 
 
 The conductors stay separate in a GDS connectivity probe spanning met1 through met5. Including li1 and its contacts joins the rails. The VDD and VSS continuity checks validate each rail independently in the routing database. The first measured-target reroute omitted the legacy detailed-router layer arguments and created 9,387 li1 wire segments. The antenna-clean successor retained 9,296. The intact source checkpoint and the native antenna-clean route both have zero li1 wire segments. The assembly-only `li.3` marker touches a top-level li1 segment on net `_02757_`, routed at x = 62.730 µm. In a diagnostic copy loaded into KLayout, clearing only the top-level li1 conductor shapes separates the two rails again. The source and release-check GDS files retain the complete geometry. The repair restores explicit met1–met4 limits, rejects non-contact li1 routing in the written DEF, and checks streamed VDD/VSS isolation before claiming signoff. [Layer-limit repair CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48514479645) The raw exits are preflight `0`, antenna repair `0`, aggregate signoff `1`, and Nix `1`. All `tee` exits are `0`. [Commit](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/019a861e6db7aa5bc269c3203be1e55c0fa44853) · [Pinned CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663) · [Raw GDS, reports and exit logs](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399) · [Configuration and hashes](../results/phase6-pinned-antenna-clean.json)
 
+![Routed local-interconnect and the one top-level DRC edge pair](../images/phase6-li3-detail.png)
+
+The red edges in the raw `li.3` marker are 155 nm apart. The green conductor is top-level routing carried on li1 in this checkpoint. [Tested commit `019a861`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/019a861e6db7aa5bc269c3203be1e55c0fa44853) · [Pinned CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663) · [Source GDS and KLayout marker database](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399)
+
+```sh
+QT_QPA_PLATFORM=offscreen \
+  SIGNOFF_BUILD="$PWD/closure-artifact/phase6/antenna-post-pass-1" \
+  klayout -b -r scripts/render_li_marker.py
+rsvg-convert -w 650 closure-artifact/phase6/antenna-post-pass-1/li3-detail.svg -o li3-detail.png
+```
+
 To repeat the supply-isolation check on the pinned failing GDS, use the locked KLayout binary with the download extracted into `closure-artifact`.
 
 ```sh
@@ -104,3 +115,10 @@ The aggregate unmodified native checker exited `1`. The native designation is re
 ## Release gate
 
 DRC, LVS, antenna, extracted setup and hold, CDC and post-route GLS must all pass on the same implementation. The planned memory, utilization, frequency and synthesis-strategy PPA sweep remains gated on that build. [Target points and methodology](../upgrade-plan.md#phase-6--route-the-design-sweep-ppa-and-close-a-real-failing-path)
+
+Run the release gate in the pinned Linux environment from a clean checkout. Point it at the selected physical implementation and the full 64-seed coverage artifact for the exact release SHA. It checks the physical results, streamed GDS hash, GLS simulation logs, coverage, and local README links, then reruns lint, formal and the original RTL replay.
+
+```sh
+make release-check PHYSICAL_BUILD=path/to/selected-implementation \
+  COVERAGE_REPORT=path/to/phase5/coverage/coverage.json
+```
