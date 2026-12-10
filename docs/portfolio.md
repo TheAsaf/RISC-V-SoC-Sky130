@@ -4,15 +4,15 @@ The figures use measured tool output. The links identify the tested RTL, firmwar
 
 ## Routed GDS
 
-![Upper metal of the routed SoC and SRAM outline](images/phase6-closure-layout.png)
+![Upper metal of the routed SoC and SRAM outline](images/phase6-pinned-antenna-clean-layout.png)
 
-The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. The pinned 25 MHz system / 10 MHz UART closure route passed timing and GLS at TT nominal RC. Full signoff findings appear in the closure report. [Tested commit `f984068`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/f98406817e0f1426a60834e6e91870955ae62b40) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48376060205/artifacts/16323978048) · [Closure report](physical/signoff-closure.md)
+The dashed rectangle outlines the SRAM instance. Blue, green, and gold show actual met3, met4, and met5 geometry. The pinned 25 MHz system / 10 MHz UART closure route passed antenna, timing, CDC and GLS at TT nominal RC. Full signoff findings appear in the closure report. [Tested commit `019a861`](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/019a861e6db7aa5bc269c3203be1e55c0fa44853) · [CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663) · [GDS and original SVG](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399) · [Closure report](physical/signoff-closure.md)
 
 ```sh
-SIGNOFF_BUILD="$PWD/physical-artifact/phase6/macro-reg" \
+SIGNOFF_BUILD="$PWD/closure-artifact/phase6/antenna-post-pass-1" \
   SRAM_CELL=sky130_sram_1kbyte_1rw1r_32x256_8 \
   klayout -b -r scripts/render_klayout.py
-rsvg-convert -w 960 physical-artifact/phase6/macro-reg/routed-layout.svg -o routed-layout.png
+rsvg-convert -w 960 closure-artifact/phase6/antenna-post-pass-1/routed-layout.svg -o routed-layout.png
 ```
 
 ## Floorplan and congestion

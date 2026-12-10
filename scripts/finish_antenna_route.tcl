@@ -10,5 +10,11 @@ foreach net [[ord::get_db_block] getNets] {
 }
 write_db $out/routed.odb
 write_def $out/routed.def
+set def_file [open $out/routed.def r]
+set unexpected_li_segments [regexp -line -all {^[ \t]+(?:NEW|\+ ROUTED) li1 \([^)]+\) \([^)]+\)} [read $def_file]]
+close $def_file
+if {$unexpected_li_segments} {
+    error "met1-minimum detailed route emitted $unexpected_li_segments li1 wire segments"
+}
 write_verilog $out/routed.v
 source scripts/report_phase6.tcl

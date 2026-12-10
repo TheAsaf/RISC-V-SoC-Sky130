@@ -59,6 +59,31 @@ python3 scripts/check_physical.py --build "$(cat build/phase6/macro-reg/implemen
 
 [Targeted checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48380628818) · [Post-detailed checkpoint verification](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663)
 
+## Antenna-clean pinned Linux checkpoint
+
+Pinned OpenROAD `edf00dff` at commit `019a861e6db7aa5bc269c3203be1e55c0fa44853` used the best checkpoint from run `48380628818`. Across the measured-target passes, the violating net/pin count fell from 29/42 to 24/29, 5/5, and 3/3. One post-detailed pass inserted 48 diodes and cleared the final three net and pin violations.
+
+![Actual pinned closure GDS showing the upper-metal network and central SRAM](../images/phase6-pinned-antenna-clean-layout.png)
+
+| Check on the same pinned physical build | Outcome |
+|---|---|
+| Detailed-router DRC and antenna | **Pass.** Zero router markers and zero violating nets and pins. |
+| Setup and hold at 25/10 MHz, TT 1.8 V, 25 °C, nominal RC | **Pass.** Setup +14.7124 ns and hold +0.1383 ns. Both TNS values are zero. |
+| CDC and constraint coverage | **Pass.** Routed CDC audit passed with zero unexplained endpoints. |
+| Post-route GLS | **Pass.** Zero-delay and 1 ps sequential runs use the locked SRAM model. |
+| Whole-GDS DRC | **Fail.** 79,522 markers reproduce in the standalone SRAM. A separate `soc_top` `li.3` marker lies near (62.82, 802.24) µm. |
+| Whole-GDS LVS | **Fail.** Magic extraction reports eight root ports. Netgen exits `0` and reports a mismatch. KLayout exits `1` and extracts one `VDD\|VSS` port. |
+
+The conductors stay separate in a GDS connectivity probe spanning met1 through met5. Including li1 and its contacts joins the rails. The VDD and VSS continuity checks validate each rail independently in the routing database. The first measured-target reroute omitted the legacy detailed-router layer arguments and created 9,387 li1 wire segments. The antenna-clean successor retained 9,296. The intact source checkpoint and the native antenna-clean route both have zero li1 wire segments. The repair restores explicit met1–met4 limits, rejects non-contact li1 routing in the written DEF, and checks streamed VDD/VSS isolation before claiming signoff. The raw exits are preflight `0`, antenna repair `0`, aggregate signoff `1`, and Nix `1`. All `tee` exits are `0`. [Commit](https://github.com/TheAsaf/RISC-V-SoC-Sky130/commit/019a861e6db7aa5bc269c3203be1e55c0fa44853) · [Pinned CI](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663) · [Raw GDS, reports and exit logs](https://github.com/TheAsaf/RISC-V-SoC-Sky130/actions/runs/48383043663/artifacts/16335276399) · [Configuration and hashes](../results/phase6-pinned-antenna-clean.json)
+
+To repeat the supply-isolation check on the pinned failing GDS, use the locked KLayout binary with the download extracted into `closure-artifact`.
+
+```sh
+QT_QPA_PLATFORM=offscreen \
+  SIGNOFF_BUILD="$PWD/closure-artifact/phase6/antenna-post-pass-1" \
+  klayout -b -r scripts/check_gds_supply_isolation.py
+```
+
 ## Antenna-clean native checkpoint
 
 ![Upper metals and SRAM outline from the actual antenna-clean native GDS](../images/phase6-native-antenna-clean-layout.png)

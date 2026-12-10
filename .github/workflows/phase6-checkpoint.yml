@@ -9,6 +9,7 @@ on:
       - 'scripts/phase6_physical.py'
       - 'scripts/report_phase6.tcl'
       - 'scripts/check_physical.py'
+      - 'scripts/check_gds_supply_isolation.py'
       - 'scripts/close_antenna.py'
       - 'scripts/route_antenna_checkpoint.tcl'
       - 'scripts/route_postdetailed_antenna.tcl'
@@ -50,40 +51,19 @@ jobs:
           mkdir -p build/phase6
           source_run=48303574821
           source_artifact=phase6-linux-evidence
-          source_directory=macro-reg
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            source_run=48380628818
-            source_artifact=phase6-checkpoint-evidence
-            gh run watch "$source_run" --interval 30
+            source_run=48376060205
           fi
           gh run download "$source_run" -n "$source_artifact" -D build/checkpoint
-          if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            if [ -s build/checkpoint/phase6/macro-reg/antenna-repair.json ]; then
-              source_directory=$(python3 - <<'PY'
-          import json
-          from pathlib import Path
-          history = json.loads(Path("build/checkpoint/phase6/macro-reg/antenna-repair.json").read_text())
-          clean_routes = [route for route in history if not route["router_drc_bytes"]]
-          print(min(clean_routes, key=lambda route: route["pins"])["checkpoint"] if clean_routes else "macro-reg")
-          PY
-              )
-            fi
-            case "$source_directory" in
-              macro-reg|antenna-pass-1|antenna-pass-2|antenna-pass-3) ;;
-              *) exit 1 ;;
-            esac
-          fi
-          mv "build/checkpoint/phase6/$source_directory" build/phase6/macro-reg
+          mv build/checkpoint/phase6/macro-reg build/phase6/macro-reg
           cp build/phase6/macro-reg/openroad.log build/phase6/macro-reg/implementation.log
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
             python3 - <<'PY'
           import json
           from pathlib import Path
           config = json.loads(Path("build/phase6/macro-reg/configuration.json").read_text())
-          assert (config["git_commit"], str(config["github_run_id"])) in {
-              ("f98406817e0f1426a60834e6e91870955ae62b40", "48376060205"),
-              ("ffa4c3e56a49da157016f64a37a68ed640f78b00", "48380628818"),
-          }
+          assert (config["git_commit"], str(config["github_run_id"])) == (
+              "f98406817e0f1426a60834e6e91870955ae62b40", "48376060205")
           PY
           fi
 
@@ -134,9 +114,15 @@ jobs:
           failed=0
           candidate=build/phase6/macro-reg
           if [ "$GITHUB_REF_NAME" = phase-6/closure ]; then
-            run_check antenna-repair python3 -u scripts/close_antenna.py --build "$candidate" --post-detailed --passes 3 || true
+            run_check antenna-targeted python3 -u scripts/close_antenna.py --build "$candidate" --passes 3 || true
             if [ -s "$candidate/implementation-directory.txt" ]; then
               candidate=$(cat "$candidate/implementation-directory.txt")
+            fi
+            if [ -s "$candidate/antenna.rpt" ]; then
+              run_check antenna-post-detailed python3 -u scripts/close_antenna.py --build "$candidate" --post-detailed --passes 3 || true
+              if [ -s "$candidate/implementation-directory.txt" ]; then
+                candidate=$(cat "$candidate/implementation-directory.txt")
+              fi
             fi
           else
             run_check timing-replay python3 -u scripts/phase6_physical.py --checkpoint "$candidate" || failed=1

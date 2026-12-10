@@ -151,6 +151,12 @@ def inspect(directory):
         run("layout", [tool("klayout"), "-b", "-r", "scripts/render_klayout.py"])
         return sha256(required_file(directory / "routed-layout.svg"))
 
+    def supply_isolation():
+        required_file(gds)
+        run("gds-supply-isolation", [tool("klayout"), "-b", "-r",
+                                     "scripts/check_gds_supply_isolation.py"])
+        return "Distinct VDD and VSS networks on streamed li1 through met5"
+
     def geometry():
         required_file(gds)
         deck = required_file(kl / "drc/sky130A.lydrc")
@@ -231,7 +237,8 @@ def inspect(directory):
 
     for name, work in (("router_drc", routing), ("timing_tt_nominal", timing),
                        ("constraint_coverage", constraint_coverage), ("cdc", cdc), ("antenna", antenna),
-                       ("streamout", stream), ("layout_image", layout), ("deck_drc", geometry),
+                       ("streamout", stream), ("layout_image", layout),
+                       ("gds_supply_isolation", supply_isolation), ("deck_drc", geometry),
                        ("lvs_reference", lvs_reference), ("lvs", lvs),
                        ("postroute_gls_1ps", lambda: gls(False)), ("postroute_gls_zero_delay", lambda: gls(True))):
         check(name, work)

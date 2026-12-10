@@ -1,0 +1,203 @@
+{
+  "git_commit": "019a861e6db7aa5bc269c3203be1e55c0fa44853",
+  "github_run_id": "48383043663",
+  "implementation": {
+    "mem_impl": 2,
+    "die_area_um": [
+      0,
+      0,
+      950,
+      850
+    ],
+    "core_area_um": [
+      20,
+      20,
+      930,
+      830
+    ],
+    "macro_location_um": [
+      115,
+      206
+    ],
+    "system_period_ns": 40,
+    "uart_period_ns": 100,
+    "placement_density": 0.46,
+    "cell_padding_sites": 1,
+    "detail_route_end_iter": 16,
+    "hold_margin_ns": 0.2,
+    "antenna_margin_percent": 25,
+    "antenna_targets": "openlane/soc/antenna-targets.tsv",
+    "mapped_netlist_sha256": "24dc4e16a27f915006977643448ca98ca1664ae04202a5dd29cc7ed56a457912",
+    "antenna_targets_sha256": "50bc665a0cc30f08ad6b6b2b197b5f9626eea18fba436961ce316c5d83762008",
+    "macro_views_sha256": {
+      "lef": "f5389fa908c5876ef034c487b4363e755b3e13bf88ba924815c6fcea17965b92",
+      "gds": "a90eee3d5f8291b7c081a5febbdb143863d589d196f32e44c255f7f90ac2d6e7",
+      "model": "88eaee9f0c480065545479143bfef1e3186a5d97e4a7f79b8c57ad57637cdfeb",
+      "liberty_tt": "f36f91f35700d936c1c82aeaffed0084b938aceed60551588ae9a02cbd706f56",
+      "spice": "40ca6e140b45a85adfa0f70095bbf13d6270a79f0a30e3344f164cfc250afcf5"
+    },
+    "git_commit": "019a861e6db7aa5bc269c3203be1e55c0fa44853",
+    "github_run_id": "48383043663",
+    "antenna_checkpoint_pass": 1,
+    "source_global_odb_sha256": "de6fd4e130c4d2238a64c451c3623eb104ac845d94542914ce6972af31776ffa",
+    "antenna_post_detailed": true,
+    "source_odb_sha256": "f6ecda5e1700ed27ae98dc9985ba44bc5abc54733d0c81fad59188e465facd8b"
+  },
+  "macro_corner": "TT 1.8 V 25 C / nominal RC only",
+  "checks": {
+    "router_drc": {
+      "status": "pass",
+      "evidence": {}
+    },
+    "timing_tt_nominal": {
+      "status": "pass",
+      "evidence": {
+        "wns_by_sense_ns": {
+          "setup": 14.7124,
+          "hold": 0.1383
+        },
+        "tns_setup_hold_ns": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "constraint_coverage": {
+      "status": "pass",
+      "evidence": {
+        "unexplained": 0,
+        "explained": {
+          "inputs": [
+            "rst_n",
+            "uart_rst_n",
+            "uart_rx"
+          ],
+          "unclocked": [
+            "u_bus.u_sram.g_macro.u_mem.u_macro/clk1"
+          ],
+          "endpoints": [
+            "_27705_/D",
+            "_27707_/D",
+            "_27894_/D",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[0]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[1]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[2]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[3]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[4]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[5]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[6]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/addr1[7]",
+            "u_bus.u_sram.g_macro.u_mem.u_macro/csb1"
+          ]
+        },
+        "static_driver_check": "static-timing.log"
+      }
+    },
+    "cdc": {
+      "status": "pass",
+      "evidence": "cdc-summary.json"
+    },
+    "antenna": {
+      "status": "pass",
+      "evidence": [
+        "0",
+        "0"
+      ]
+    },
+    "streamout": {
+      "status": "pass",
+      "evidence": "9506e6cf299e6c93c6951c25fea7d94943d60b55c0104caa86d22cd6b600852d"
+    },
+    "layout_image": {
+      "status": "pass",
+      "evidence": "33e15b81724af92568fe74e571274c77159dca5f7401afa01c9f0781b9e6177f"
+    },
+    "deck_drc": {
+      "status": "fail",
+      "failure": "79523 geometry markers, including 79522 reproduced in the locked SRAM GDS and 1 unique to the assembly"
+    },
+    "lvs_reference": {
+      "status": "pass",
+      "evidence": "38d5233d6f5c9e0719332ff7bca3f7897662f284cb9e58148620b8fbfaf092af"
+    },
+    "lvs": {
+      "status": "fail",
+      "failure": "Netgen exit 0, soc_top signoff result ['Netlists do not match.']. See netgen-lvs.rpt"
+    },
+    "postroute_gls_1ps": {
+      "status": "pass",
+      "evidence": "gls-1ps/soc-smoke.vcd"
+    },
+    "postroute_gls_zero_delay": {
+      "status": "pass",
+      "evidence": "gls-zero-delay/soc-smoke.vcd"
+    }
+  },
+  "qualified": false,
+  "diagnostics": {
+    "klayout_lvs": {
+      "status": "fail",
+      "failure": "Command '['/nix/store/j9kll45l4wy1dgxwnknw87b3a0ihymz2-devshell-dir/bin/klayout', '-b', '-r', PosixPath('/home/runner/work/_temp/phase5-pdk/sky130A/libs.tech/klayout/lvs/sky130.lvs'), '-rd', 'input=/home/runner/work/RISC-V-SoC-Sky130/RISC-V-SoC-Sky130/build/phase6/antenna-post-pass-1/routed.gds', '-rd', 'schematic=/home/runner/work/RISC-V-SoC-Sky130/RISC-V-SoC-Sky130/build/phase6/antenna-post-pass-1/schematic.cdl', '-rd', 'schematic_simplify=true', '-rd', 'top_lvl_pins=true', '-rd', 'lvs_sub=VSS', '-rd', 'report=/home/runner/work/RISC-V-SoC-Sky130/RISC-V-SoC-Sky130/build/phase6/antenna-post-pass-1/lvs.lvsdb', '-rd', 'target_netlist=/home/runner/work/RISC-V-SoC-Sky130/RISC-V-SoC-Sky130/build/phase6/antenna-post-pass-1/klayout-extracted.cir', '-rd', 'thr=4']' returned non-zero exit status 1."
+    }
+  },
+  "artifact_id": 16335276399,
+  "configuration_sha256": "caa9145b332dc84f7d81cb6d6b7093bec5a3ec67a562ae6a0985ef9947a237bc",
+  "raw_ci_exit_codes": [
+    "preflight pipeline=0 command=0 tee=0",
+    "antenna-repair pipeline=0 command=0 tee=0",
+    "signoff pipeline=1 command=1 tee=0",
+    "nix pipeline=1 nix=1 tee=0"
+  ],
+  "sha256": {
+    "routed.gds": "9506e6cf299e6c93c6951c25fea7d94943d60b55c0104caa86d22cd6b600852d",
+    "routed.odb": "917513bdd5fae2e0ed1bcdb3abfc1f2af61f6bf09cb78ee7e289e64f285b5c49",
+    "routed.def": "f3a7fcef5ca499377019b3504a0ce292536af78fb69264fa12dfdcb2a5088320",
+    "routed.v": "e2ff545161b0b9a42d0762219142cc329a3ca6db81b73a96699c0f2155c02e2c",
+    "active.sdc": "4d00af081c0818e63687c134151f17d210eb7d2c6f2afd7ef216364b4ace29af",
+    "routed.spef": "677ef3560a377e61f8d250b3abf00f1486cde10cd14338021b92356b53d907a1",
+    "routed-layout.svg": "33e15b81724af92568fe74e571274c77159dca5f7401afa01c9f0781b9e6177f"
+  },
+  "antenna_repair_history": [
+    {
+      "checkpoint": "macro-reg",
+      "nets": 3,
+      "pins": 3,
+      "targets": [
+        [
+          "_09831_",
+          "_14004_/B1"
+        ],
+        [
+          "_12998_",
+          "_19973_/A1"
+        ],
+        [
+          "_13057_",
+          "_20380_/A1"
+        ]
+      ],
+      "router_drc_bytes": 0
+    },
+    {
+      "checkpoint": "antenna-post-pass-1",
+      "nets": 0,
+      "pins": 0,
+      "targets": [],
+      "router_drc_bytes": 0
+    }
+  ],
+  "assembly_only_markers": [
+    {
+      "cell": "soc_top",
+      "rule": "li.3",
+      "geometry": [
+        "edge-pair: (62.815,802.16;62.875,802.16)|(62.945,802.315;62.815,802.315)"
+      ],
+      "count": 1
+    }
+  ],
+  "lvs_rail_diagnostic": {
+    "magic-lvs/extracted.spice": ".subckt soc_top irq_out rst_n uart_clk uart_rst_n uart_rx uart_tx clk VDD",
+    "klayout-extracted.cir": ".SUBCKT soc_top VDD|VSS clk uart_tx uart_clk irq_out uart_rst_n rst_n uart_rx"
+  }
+}
